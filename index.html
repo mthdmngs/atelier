@@ -892,6 +892,32 @@ function esc(s) {
   }[c]));
 }
 
+/**
+ * Number from a form field. Empty gives emptyValue, unreadable gives NaN, so
+ * a check like !(n >= 0) rejects both. "parseFloat || 0" turned a typo into 0.
+ */
+function readNumber(input, emptyValue = null) {
+  if (!input) return emptyValue;
+  if (input.validity && input.validity.badInput) return NaN;
+  const raw = String(input.value).trim().replace(',', '.');
+  if (raw === '') return emptyValue;
+  const n = Number(raw);
+  return isFinite(n) ? n : NaN;
+}
+
+// Only http(s) links go into an href. The server checks the same rule.
+function safeUrl(url) {
+  const s = String(url || '').trim();
+  return /^https?:\/\//i.test(s) ? s : '';
+}
+
+// YYYY-MM-DD in local time. toISOString() gives the UTC day: wrong around midnight.
+function localYmd(d) {
+  const x = d instanceof Date ? d : new Date(d);
+  const pad = n => String(n).padStart(2, '0');
+  return x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate());
+}
+
 function fmtKg(n)    { return (Number(n) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
 /**
  * Formate un poids en kg pour les tableaux Matières : tronqué à 2 décimales,
@@ -957,19 +983,10 @@ function toast(msg, kind) {
 const API_URL = window.ATELIER_API_URL || '';
 
 /**
- * Served by Apps Script: google.script.run. Hosted elsewhere: fetch to doPost.
- * No cookie goes with the fetch, so Google cannot redirect it to /u/1/
- * when the browser has several Google accounts signed in.
+ * Every server call is a fetch to doPost (Auth.gs). No cookie goes with it,
+ * so Google cannot redirect it to /u/1/ when several accounts are signed in.
  */
 function runServer(fn, ...args) {
-  if (!API_URL) {
-    return new Promise((resolve, reject) => {
-      google.script.run
-        .withSuccessHandler(resolve)
-        .withFailureHandler(err => reject(err))
-        [fn](...args);
-    });
-  }
   // text/plain keeps the request "simple": no CORS preflight, which Apps Script refuses.
   return fetch(API_URL, {
     method: 'POST',
@@ -978,7 +995,11 @@ function runServer(fn, ...args) {
     body: JSON.stringify({ fn: fn, args: args })
   })
     .catch(() => { throw new Error('Serveur injoignable. Vérifiez la connexion.'); })
-    .then(res => res.json())
+    .then(res => {
+      if (!res.ok) throw new Error('Erreur serveur (' + res.status + '). Réessayez.');
+      // Apps Script answers an HTML error page when the script itself crashes.
+      return res.json().catch(() => { throw new Error('Réponse illisible du serveur. Réessayez.'); });
+    })
     .then(res => {
       if (!res.ok) throw new Error(res.error);
       return res.value;
@@ -1132,7 +1153,10 @@ function activateTab(tab, opts) {
   if (!opts.skipHash) {
     try { history.replaceState(null, '', '#' + tab); } catch (e) {}
   }
-  return onTabChange(tab, opts);
+  // Without this catch a failed load left an empty table and no message.
+  return onTabChange(tab, opts).catch(e => {
+    if (!e || !e.isSessionError) toast((e && e.message) || 'Erreur de chargement', 'err');
+  });
 }
 
 function initTabs() {
@@ -1421,7 +1445,7 @@ function renderMatieresTable() {
       <td>${esc(m.unit || 'kg')}</td>
       <td class="num">${fmtKgMatiere(m.stock_courant_kg)} ${esc(m.unit || 'kg')} ${m.sous_seuil ? '<span class="chip danger">⚠</span>' : ''}</td>
       <td class="num">${fmtKgMatiere(m.seuil_min_kg)} ${esc(m.unit || 'kg')}</td>
-      <td>${esc(m.fournisseur || '')}${m.url ? ' <a class="mat-link" href="' + esc(m.url) + '" target="_blank" rel="noopener" title="Ouvrir la fiche fournisseur" aria-label="Ouvrir la fiche fournisseur">🔗</a>' : ''}</td>
+      <td>${esc(m.fournisseur || '')}${m.url ? ' <a class="mat-link" href="' + esc(safeUrl(m.url)) + '" target="_blank" rel="noopener" title="Ouvrir la fiche fournisseur" aria-label="Ouvrir la fiche fournisseur">🔗</a>' : ''}</td>
       <td>
         <div class="actions">
           <button class="ghost" onclick="editMatiere('${m.id}')">Éditer</button>
@@ -1513,7 +1537,7 @@ function renderMatiereAchatsBlock(achats, unit) {
 
     let factureCell;
     if (a.facture_url) {
-      factureCell = '<a href="' + esc(a.facture_url) + '" target="_blank" rel="noopener">' + esc(a.facture_nom || 'Voir') + '</a>';
+      factureCell = '<a href="' + esc(safeUrl(a.facture_url)) + '" target="_blank" rel="noopener">' + esc(a.facture_nom || 'Voir') + '</a>';
     } else {
       factureCell = '<span class="muted">—</span>';
     }
@@ -1602,14 +1626,20 @@ async function saveMatiere(id) {
     nom: $('#mNom').value.trim(),
     categorie: $('#mCategorie').value.trim(),
     unit: (unitEl && unitEl.value) || 'kg',
-    stock_initial_kg: stockEl ? (parseFloat(stockEl.value) || 0) : (existing ? Number(existing.stock_initial_kg) || 0 : 0),
-    seuil_min_kg: parseFloat($('#mSeuil').value) || 0,
-    prix_eur_kg: prixEl ? (parseFloat(prixEl.value) || 0) : (existing ? Number(existing.prix_eur_kg) || 0 : 0),
+    stock_initial_kg: stockEl ? readNumber(stockEl, 0) : (existing ? Number(existing.stock_initial_kg) || 0 : 0),
+    seuil_min_kg: readNumber($('#mSeuil'), 0),
+    prix_eur_kg: prixEl ? readNumber(prixEl, 0) : (existing ? Number(existing.prix_eur_kg) || 0 : 0),
     fournisseur: fournEl ? fournEl.value.trim() : (existing ? String(existing.fournisseur || '') : ''),
     url: $('#mUrl').value.trim(),
     notes: $('#mNotes').value.trim()
   };
   if (!data.nom) { toast('Le nom est obligatoire', 'err'); return; }
+  if (![data.stock_initial_kg, data.seuil_min_kg, data.prix_eur_kg].every(n => n >= 0)) {
+    toast('Stock, seuil et prix : un nombre positif ou nul', 'err'); return;
+  }
+  if (data.url && !safeUrl(data.url)) {
+    toast('Le lien doit commencer par http:// ou https://', 'err'); return;
+  }
   try {
     await withLoading(call('upsertMatiere', data));
     closeModal();
@@ -1685,27 +1715,28 @@ function openAdjustStock(id) {
     { label: 'Annuler', onClick: closeModal },
     { label: 'Valider', kind: 'primary', onClick: async () => {
       const type = $('#ajType').value;
-      const qte = parseFloat($('#ajQte').value) || 0;
+      const qte = readNumber($('#ajQte'));
       const motif = $('#ajMotif').value.trim();
       if (!motif) { toast('Le motif est obligatoire', 'err'); return; }
-      if (qte <= 0) { toast('La quantité doit être positive', 'err'); return; }
-      let delta = 0;
-      if (type === '+') delta = qte;
-      else if (type === '-') delta = -qte;
-      else delta = qte - m.stock_courant_kg;
-      if (delta === 0) { toast('Aucun changement à appliquer', 'warn'); return; }
+      if (!(qte >= 0)) { toast('Quantité invalide', 'err'); return; }
+      // "=" accepts 0 (stock emptied at inventory). The server computes the delta.
+      if (type !== '=' && qte === 0) { toast('La quantité doit être positive', 'err'); return; }
+      const delta = type === '+' ? qte : type === '-' ? -qte : null;
+      const cible = type === '=' ? qte : null;
+      // The sign of an "=" is only an estimate here: the server checks the cost again.
+      const raises = type === '+' || (type === '=' && qte > m.stock_courant_kg);
 
       let cout = null;
-      if (delta > 0) {
-        cout = parseFloat($('#ajCout').value);
-        if (!isFinite(cout) || cout < 0) {
+      if (raises) {
+        cout = readNumber($('#ajCout'));
+        if (!(cout >= 0)) {
           toast('Coût unitaire invalide', 'err');
           return;
         }
       }
 
       try {
-        await withLoading(call('ajusterStock', id, delta, motif, cout));
+        await withLoading(call('ajusterStock', id, delta, motif, cout, cible));
         closeModal(); toast('Stock ajusté', 'ok');
         _invalidate(['matieres', 'dashboard', 'achats']);
         await loadMatieres(true);
@@ -2074,10 +2105,15 @@ async function saveRecette(id) {
     image_url: ($('#rImageUrl') && $('#rImageUrl').value) || '',
     ingredients: $$('#ingList .ing-row').map(row => ({
       matiere_id: $('.ing-mat', row).value,
-      quantite_g_pour_1000g: parseFloat($('.ing-qte', row).value) || 0
-    })).filter(i => i.matiere_id && i.quantite_g_pour_1000g > 0)
+      quantite_g_pour_1000g: readNumber($('.ing-qte', row), 0)
+    }))
   };
   if (!data.nom) { toast('Le nom est obligatoire', 'err'); return; }
+  // An unreadable quantity used to drop the ingredient without a word.
+  if (data.ingredients.some(i => i.matiere_id && !(i.quantite_g_pour_1000g >= 0))) {
+    toast('Quantité invalide sur un ingrédient', 'err'); return;
+  }
+  data.ingredients = data.ingredients.filter(i => i.matiere_id && i.quantite_g_pour_1000g > 0);
   if (data.ingredients.length === 0) { toast('Ajoutez au moins un ingrédient', 'err'); return; }
   try {
     await withLoading(call('upsertRecette', data));
@@ -2373,7 +2409,7 @@ async function validerProduction(recetteId, poids) {
       const res = await withLoading(call('validerProduction', recetteId, poids, notes));
       toast('Production validée — coût ' + fmtEur(res.cout_total_eur), 'ok');
       $('#prodResult').innerHTML = '';
-      _invalidate(['matieres', 'dashboard', 'historique']);
+      _invalidate(['matieres', 'dashboard', 'historique', 'achats']);
       await loadProduireTab(true);
       // Repère la nouvelle ligne dans l'historique, la fait défiler en vue
       // et la fait clignoter brièvement. Sans ce feedback, on validait à
@@ -2521,7 +2557,7 @@ function _renderAchatsTable() {
       <td class="num">${a.prix_eur_kg ? fmtEur(a.prix_eur_kg) + '/' + esc(u) : '<span class="muted">—</span>'}</td>
       <td>${esc(a.fournisseur)}</td>
       <td>${a.facture_url
-        ? '<a class="file-link" href="' + esc(a.facture_url) + '" target="_blank" rel="noopener" title="' + esc(a.facture_nom || 'Facture') + '">📎 ' + esc(a.facture_nom || 'Facture') + '</a>'
+        ? '<a class="file-link" href="' + esc(safeUrl(a.facture_url)) + '" target="_blank" rel="noopener" title="' + esc(a.facture_nom || 'Facture') + '">📎 ' + esc(a.facture_nom || 'Facture') + '</a>'
         : '<span class="muted">—</span>'}</td>
       <td class="muted" style="font-size:12px">${esc(fmtUser(a.utilisateur))}</td>
       <td class="muted" style="font-size:12px">${esc(a.notes)}</td>
@@ -2540,7 +2576,7 @@ function achatForm() {
     `<option value="${esc(m.id)}">${esc(m.nom)}${m.categorie ? ' (' + esc(m.categorie) + ')' : ''}</option>`
   ).join('');
   const fournOptions = (State.fournisseurs || []).map(f => `<option value="${esc(f)}">`).join('');
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localYmd(new Date());
   return `
     <div class="form-row">
       <label class="required">Matière
@@ -2592,11 +2628,22 @@ function newAchat() {
   if (sel) sel.addEventListener('change', _updateAchatQteUnitLabel);
 }
 
+// Counts invoice uploads in flight. Saving during one created the purchase
+// without its invoice and left the file orphaned in Drive.
+let facturesUploading = 0;
+
+function factureUploadPending() {
+  if (facturesUploading === 0) return false;
+  toast('Attendez la fin de l\u2019envoi de la facture', 'warn');
+  return true;
+}
+
 async function saveAchat() {
+  if (factureUploadPending()) return;
   const data = {
     matiere_id: $('#achatMatiere').value,
-    quantite_kg: parseFloat($('#achatQte').value),
-    prix_total_eur: parseFloat($('#achatPrix').value) || 0,
+    quantite_kg: readNumber($('#achatQte')),
+    prix_total_eur: readNumber($('#achatPrix'), 0),
     date: $('#achatDate').value,
     fournisseur: $('#achatFournisseur').value.trim(),
     notes: $('#achatNotes').value.trim(),
@@ -2606,6 +2653,7 @@ async function saveAchat() {
   };
   if (!data.matiere_id) { toast('Sélectionnez une matière', 'err'); return; }
   if (!data.quantite_kg || data.quantite_kg <= 0) { toast('Quantité invalide', 'err'); return; }
+  if (!(data.prix_total_eur >= 0)) { toast('Prix invalide', 'err'); return; }
   try {
     await withLoading(call('addAchat', data));
     State.pendingFacture = null;
@@ -2631,11 +2679,11 @@ function editAchat(id) {
     `<option value="${esc(m.id)}"${m.id === a.matiere_id ? ' selected' : ''}>${esc(m.nom)}${m.categorie ? ' (' + esc(m.categorie) + ')' : ''}</option>`
   ).join('');
   const fours = State.fournisseurs.slice();
-  const dateVal = a.date ? new Date(a.date).toISOString().slice(0, 10) : '';
+  const dateVal = a.date ? localYmd(a.date) : '';
   const consommed = a.statut && a.statut !== 'complet';
 
   const factureLine = a.facture_url
-    ? `<div class="muted" style="font-size:12px;margin-top:4px">Facture actuelle : <a class="file-link" href="${esc(a.facture_url)}" target="_blank" rel="noopener">📎 ${esc(a.facture_nom || 'Facture')}</a> <button type="button" class="ghost" style="font-size:11px;padding:2px 8px" onclick="clearEditFacture()">Retirer</button></div>`
+    ? `<div class="muted" style="font-size:12px;margin-top:4px">Facture actuelle : <a class="file-link" href="${esc(safeUrl(a.facture_url))}" target="_blank" rel="noopener">📎 ${esc(a.facture_nom || 'Facture')}</a> <button type="button" class="ghost" style="font-size:11px;padding:2px 8px" onclick="clearEditFacture()">Retirer</button></div>`
     : '<div class="muted" style="font-size:12px;margin-top:4px">Aucune facture attachée</div>';
 
   const bandeau = consommed
@@ -2727,8 +2775,13 @@ function handleEditFactureChange(inputEl) {
   }
   if (status) status.textContent = '⏳ Envoi de la facture…';
 
+  facturesUploading++;
   const reader = new FileReader();
+  reader.onloadend = () => { if (reader.error) facturesUploading--; };
   reader.onload = async (ev) => {
+    try { await uploadFactureFromReader(ev); } finally { facturesUploading--; }
+  };
+  const uploadFactureFromReader = async (ev) => {
     const dataUrl = ev.target.result || '';
     const commaIdx = dataUrl.indexOf(',');
     if (commaIdx === -1) { if (status) status.textContent = ''; toast('Fichier illisible', 'err'); return; }
@@ -2768,6 +2821,7 @@ function handleEditFactureChange(inputEl) {
  * updateAchatMeta pour préserver l'intégrité du coût gelé.
  */
 async function saveAchatEdit(id, consommed) {
+  if (factureUploadPending()) return;
   const factureData = {};
   if (State.editFactureMode === 'replace' && State.pendingEditFacture) {
     factureData.facture_url = State.pendingEditFacture.url;
@@ -2802,14 +2856,15 @@ async function saveAchatEdit(id, consommed) {
   const data = Object.assign({
     id: id,
     matiere_id: $('#eAchatMatiere').value,
-    quantite_kg: parseFloat($('#eAchatQte').value),
-    prix_total_eur: parseFloat($('#eAchatPrix').value) || 0,
+    quantite_kg: readNumber($('#eAchatQte')),
+    prix_total_eur: readNumber($('#eAchatPrix'), 0),
     date: $('#eAchatDate').value,
     fournisseur: $('#eAchatFournisseur').value.trim(),
     notes: $('#eAchatNotes').value.trim()
   }, factureData);
   if (!data.matiere_id) { toast('Sélectionnez une matière', 'err'); return; }
   if (!data.quantite_kg || data.quantite_kg <= 0) { toast('Quantité invalide', 'err'); return; }
+  if (!(data.prix_total_eur >= 0)) { toast('Prix invalide', 'err'); return; }
 
   try {
     await withLoading(call('updateAchat', data));
@@ -2869,8 +2924,13 @@ function handleAchatFactureChange(inputEl) {
   }
   if (status) status.textContent = '⏳ Envoi de la facture…';
 
+  facturesUploading++;
   const reader = new FileReader();
+  reader.onloadend = () => { if (reader.error) facturesUploading--; };
   reader.onload = async (ev) => {
+    try { await uploadFactureFromReader(ev); } finally { facturesUploading--; }
+  };
+  const uploadFactureFromReader = async (ev) => {
     const dataUrl = ev.target.result || '';
     const commaIdx = dataUrl.indexOf(',');
     if (commaIdx === -1) {
@@ -2945,7 +3005,7 @@ async function loadProductionsTable(opts) {
   tbody.innerHTML = list.length === 0
     ? '<tr><td colspan="8" class="empty">Aucune production enregistrée.</td></tr>'
     : list.map(p => {
-        const ymd = (p.date || '').slice(0, 10);
+        const ymd = p.date && !isNaN(new Date(p.date)) ? localYmd(p.date) : '';
         return `
         <tr data-prod-id="${esc(p.id)}">
           <td style="cursor:pointer" title="Cliquer pour modifier la date" onclick="startEditProductionDate('${p.id}', '${ymd}', this)">${fmtDateShort(p.date)}</td>
@@ -2957,7 +3017,7 @@ async function loadProductionsTable(opts) {
           <td class="muted" style="font-size:12px;cursor:pointer" onclick="showProductionDetail('${p.id}')">${esc(p.notes)}</td>
           <td>
             <div class="actions">
-              <button class="ghost" onclick="confirmDeleteProduction('${p.id}', '${esc(p.nom_recette).replace(/'/g, "\\'")}')" title="Supprimer la production">🗑</button>
+              <button class="ghost" onclick="confirmDeleteProduction('${p.id}')" title="Supprimer la production">🗑</button>
             </div>
           </td>
         </tr>`;
@@ -2995,7 +3055,10 @@ function startEditProductionDate(prodId, ymd, cellEl) {
   });
 }
 
-function confirmDeleteProduction(id, nom) {
+// Only the id goes through onclick: a name with an apostrophe broke the handler.
+function confirmDeleteProduction(id) {
+  const p = (State.productions || []).find(x => x.id === id);
+  const nom = p ? p.nom_recette : '';
   openModal(
     'Supprimer la production',
     `<p>La production de <strong>${esc(nom || '')}</strong> va être supprimée définitivement.</p>
@@ -3006,7 +3069,7 @@ function confirmDeleteProduction(id, nom) {
           try {
             await withLoading(call('deleteProduction', id));
             toast('Production supprimée', 'ok');
-            _invalidate(['matieres', 'dashboard', 'historique']);
+            _invalidate(['matieres', 'dashboard', 'historique', 'achats']);
             closeModal();
             await loadProductionsTable();
           } catch (e) {
@@ -3112,7 +3175,7 @@ function _renderJournalTable() {
 }
 
 function _renderJournalPagination() {
-  const container = $('#sub-journal');
+  const container = $('#tab-historique');
   if (!container) return;
   let footer = $('#journalFooter');
   if (!footer) {
