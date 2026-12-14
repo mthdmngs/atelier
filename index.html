@@ -819,7 +819,7 @@ button.ghost:focus-visible,
     </label>
     <p class="login-error" id="loginError" role="alert"></p>
     <button type="submit" class="primary" id="loginSubmit"></button>
-    <button type="button" class="link-btn hidden" id="loginBack">Changer d'email ou renvoyer un code</button>
+    <button type="button" class="link-btn hidden" id="loginBack">Changer d'email ou renvoyer un lien</button>
   </form>
 </div>
 
@@ -1149,6 +1149,7 @@ function initTabs() {
     });
   });
   window.addEventListener('hashchange', () => {
+    if (consumeLoginLink()) return;
     const tab = (location.hash || '').replace('#', '') || 'dashboard';
     activateTab(tab, { skipHash: true });
   });
@@ -3179,6 +3180,7 @@ async function init() {
   $('#filterAchatFournisseur').addEventListener('change', _renderAchatsTable);
 
   initLogin();
+  if (consumeLoginLink()) return;
   if (getSession()) await startApp();
   else showLogin();
 }
@@ -3214,10 +3216,11 @@ function setLoginStep(step, message) {
   $('#loginEmailField').classList.toggle('hidden', isCode);
   $('#loginCodeField').classList.toggle('hidden', !isCode);
   $('#loginBack').classList.toggle('hidden', !isCode);
-  $('#loginSubmit').textContent = isCode ? 'Se connecter' : 'Recevoir un code';
+  $('#loginSubmit').textContent = isCode ? 'Se connecter' : 'Recevoir un lien';
   $('#loginHint').textContent = isCode
-    ? 'Code envoyé à ' + loginState.email + '. Pensez à regarder dans les spams.'
-    : 'Entrez votre email : on vous envoie un code de connexion.';
+    ? 'Lien envoyé à ' + loginState.email + ' : cliquez dessus, ou tapez ici le code du mail. ' +
+      'Pensez à regarder dans les spams.'
+    : 'Entrez votre email : on vous envoie un lien de connexion.';
   $('#loginError').textContent = message || '';
   if (isCode) {
     $('#loginCode').value = '';
@@ -3256,6 +3259,29 @@ async function submitLogin() {
     $('#login').classList.add('hidden');
     await startApp();
   }
+}
+
+// Must match AUTH.LOGIN_LINK_HASH in Auth.gs.
+const LOGIN_LINK_HASH = '#login=';
+
+/**
+ * Opens the session from the link in the login mail. The token leaves the URL
+ * first, so it stays out of the history and of a shared screen.
+ * Returns true when the URL held a link: the caller then does nothing more.
+ */
+function consumeLoginLink() {
+  const hash = location.hash || '';
+  if (hash.indexOf(LOGIN_LINK_HASH) !== 0) return false;
+  const linkToken = hash.slice(LOGIN_LINK_HASH.length);
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  withLoading(runServer('verifyLoginLink', linkToken))
+    .then(session => {
+      saveSession(session);
+      $('#login').classList.add('hidden');
+      return startApp();
+    })
+    .catch(e => showLogin((e && e.message) || 'Erreur'));
+  return true;
 }
 
 async function logoutUser() {
