@@ -1,0 +1,3312 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <base target="_top">
+  <title>Atelier Céramique</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  /* Charte — papier crème, encre #2D2D2D, marqueur jaune #F2DC5D. */
+  --bg: #faf6ec;              /* paper-base : fond général tinté jaune chaud */
+  --bg-alt: #f3eddc;           /* paper-recess : zones en retrait (header table, hover) */
+  --panel: #fcf9f1;            /* paper-surface : cards, inputs, modal */
+  --ink: #2D2D2D;
+  --ink-soft: #6f6657;
+  --muted: #9a9182;
+  --line: #e6e0d0;             /* rule-faint */
+  --line-strong: #cfc7b3;      /* rule-strong */
+
+  --accent: #F2DC5D;           /* marqueur jaune Blombos (≤ 10 % surface) */
+  --accent-ink: #2D2D2D;       /* texte sur jaune */
+  --accent-soft: #f6ecbf;      /* halo focus, chip identité */
+  --accent-strong: #d9bf3f;    /* bordure bouton primaire, hover primaire */
+
+  --dark: #2D2D2D;
+  --dark-soft: #f3eddc;        /* aligné sur paper-recess */
+
+  --danger: #b1432e;           /* brique mate (céramique), pas rouge SaaS */
+  --danger-soft: #f4dcd5;
+  --warn: #b87a1f;             /* ocre terre cuite */
+  --warn-soft: #f1e3cf;
+  --ok: #5a8050;               /* vert mousse mat */
+  --ok-soft: #dfeadb;
+
+  --font-num: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --radius: 6px;
+  --shadow: 0 2px 8px rgba(45,45,45,.06), 0 8px 24px rgba(45,45,45,.06);
+  --shadow-strong: 0 4px 16px rgba(45,45,45,.12);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+/* ============ Topbar ============ */
+.topbar {
+  display: flex; align-items: center; gap: 24px;
+  padding: 12px 24px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; z-index: 10;
+}
+.brand { display: flex; align-items: center; gap: 10px; color: var(--dark); }
+.brand-logo {
+  height: 22px; width: auto; display: block;
+  color: var(--dark);
+}
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important; height: 1px !important;
+  padding: 0 !important; margin: -1px !important;
+  overflow: hidden !important; clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important; border: 0 !important;
+}
+.tabs { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
+.tab {
+  background: transparent; border: none; padding: 12px 14px;
+  border-radius: var(--radius); cursor: pointer; color: var(--muted);
+  font-size: 14px; font-weight: 500;
+  min-height: 44px;
+  transition: background .12s, color .12s;
+}
+.tab:hover { background: var(--accent-soft); color: var(--ink); }
+.tab.active { background: var(--accent); color: var(--accent-ink); }
+.user { display: flex; align-items: center; gap: 12px; }
+.user .email { color: var(--muted); font-size: 13px; }
+.link-btn {
+  background: none; border: none; padding: 4px 0; cursor: pointer;
+  font: inherit; font-size: 13px; color: var(--ink-soft);
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.link-btn:hover { color: var(--ink); }
+
+/* ============ Login ============ */
+.login {
+  position: fixed; inset: 0; z-index: 250;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px; background: var(--bg);
+}
+.login-card {
+  width: 100%; max-width: 380px;
+  display: flex; flex-direction: column; gap: 14px;
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 28px;
+}
+.login-card h1 { margin: 0; font-size: 20px; color: var(--ink); }
+.login-card label.block { margin-top: 0; }
+.login-card input { margin-top: 4px; min-height: 44px; }
+#loginCode { font-family: var(--font-num); font-size: 20px; letter-spacing: 6px; }
+.login-hint { margin: 0; color: var(--ink-soft); }
+.login-error { margin: 0; color: var(--danger); min-height: 1.5em; }
+.login-error:empty { display: none; }
+
+/* ============ Layout ============ */
+main { padding: 20px 24px 80px; max-width: 1400px; margin: 0 auto; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+.grid-2 {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px;
+}
+@media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+.card {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 16px;
+  box-shadow: var(--shadow);
+}
+.card h3 { margin: 0 0 12px; font-size: 15px; color: var(--ink); }
+.section-title { margin: 24px 0 8px; font-size: 15px; font-weight: 600; color: var(--ink); }
+
+/* ============ KPIs ============ */
+.kpis {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px; margin-bottom: 16px;
+}
+.kpi {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 14px;
+}
+.kpi .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+.kpi .value {
+  font-family: var(--font-num); font-variant-numeric: tabular-nums;
+  font-size: 24px; font-weight: 500; margin-top: 4px; color: var(--ink);
+}
+.kpi .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.kpi.alert .value { color: var(--danger); }
+
+/* ============ Toolbar ============ */
+.toolbar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  background: var(--panel); padding: 12px; border: 1px solid var(--line);
+  border-radius: var(--radius); margin-bottom: 12px;
+}
+.toolbar input[type="search"], .toolbar select {
+  padding: 10px 12px; min-height: 44px;
+  border: 1px solid var(--line-strong); border-radius: 4px;
+  font-size: 14px; background: var(--panel); color: var(--ink);
+}
+.toolbar input[type="search"] { min-width: 240px; }
+.toolbar .inline { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+
+button.primary, button.danger, button.ghost, button.warn {
+  padding: 11px 16px; border-radius: 4px; font-size: 14px; font-weight: 600;
+  cursor: pointer; border: 1px solid transparent;
+  min-height: 44px;
+  transition: background .12s, border-color .12s, color .12s, box-shadow .12s;
+}
+button.primary {
+  background: var(--accent); color: var(--accent-ink);
+  border-color: var(--accent-strong);
+}
+button.primary:hover { background: var(--accent-strong); }
+button.warn { background: var(--warn); color: var(--panel); }
+button.warn:hover { filter: brightness(1.05); }
+button.danger { background: var(--danger); color: var(--panel); }
+button.danger:hover { filter: brightness(1.05); }
+button.ghost {
+  background: var(--panel); color: var(--ink); border-color: var(--line-strong);
+  font-weight: 500;
+}
+button.ghost:hover { background: var(--bg-alt); border-color: var(--line-strong); }
+button.primary:disabled, button.warn:disabled, button.danger:disabled, button.ghost:disabled {
+  opacity: .5; cursor: not-allowed; filter: none;
+}
+button.primary:disabled:hover, button.warn:disabled:hover,
+button.danger:disabled:hover, button.ghost:disabled:hover {
+  background: inherit; border-color: inherit; filter: none;
+}
+.icon-btn { background: transparent; border: none; cursor: pointer; font-size: 16px; color: var(--muted); }
+.icon-btn:hover { color: var(--ink); }
+.toolbar .primary { margin-left: auto; }
+
+/* ============ Tables ============ */
+.table-wrap {
+  overflow-x: auto; background: var(--panel);
+  border: 1px solid var(--line); border-radius: var(--radius);
+}
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+th {
+  font-weight: 600; color: var(--ink-soft); background: var(--bg-alt);
+  text-transform: uppercase; font-size: 11px; letter-spacing: .5px;
+}
+td { color: var(--ink); }
+td.num { text-align: right; font-family: var(--font-num); font-variant-numeric: tabular-nums; font-weight: 500; }
+th.num { text-align: right; font-variant-numeric: tabular-nums; }
+th.th-sort { cursor: pointer; user-select: none; position: relative; padding-right: 22px; }
+th.th-sort:hover { color: var(--ink); background: var(--panel); }
+th.th-sort::after {
+  content: "↕"; position: absolute; right: 8px; top: 50%;
+  transform: translateY(-50%); font-size: 10px; opacity: .35;
+}
+th.th-sort.sort-asc::after  { content: "▲"; opacity: 1; color: var(--dark); }
+th.th-sort.sort-desc::after { content: "▼"; opacity: 1; color: var(--dark); }
+th.th-sort.num { padding-right: 22px; }
+tr:last-child td { border-bottom: none; }
+tbody tr:hover td { background: var(--bg-alt); }
+tr.alerte td { background: var(--danger-soft); color: var(--danger); }
+tr.alerte:hover td { background: var(--danger-soft); }
+
+.chip {
+  display: inline-block; padding: 2px 8px; border-radius: 2px;
+  font-size: 11px; background: transparent; color: var(--ink-soft);
+  font-weight: 600; white-space: nowrap;
+  border: 1px solid var(--line-strong);
+  text-transform: uppercase; letter-spacing: .04em;
+}
+.chip.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+.chip.ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+.chip.danger { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
+.actions { display: flex; gap: 6px; }
+.actions button { padding: 6px 10px; font-size: 13px; }
+
+/* ============ Recettes cards ============ */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 14px; }
+.recipe-card {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 16px;
+  box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px;
+  transition: box-shadow .15s, border-color .15s;
+}
+.recipe-card:hover { box-shadow: var(--shadow-strong); border-color: var(--accent); }
+.recipe-card .recipe-head { border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.recipe-card .name { font-weight: 600; font-size: 16px; color: var(--ink); }
+.recipe-card .meta { color: var(--muted); font-size: 12px; margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.recipe-card .notes {
+  color: var(--muted); font-size: 12px;
+  border-top: 1px solid var(--line); padding-top: 8px;
+  white-space: pre-wrap;
+}
+.recipe-card .warn-base {
+  color: var(--warn); font-size: 11px;
+  background: var(--warn-soft); padding: 6px 8px; border-radius: 4px;
+}
+.recipe-card table.recipe-ings {
+  width: 100%; font-size: 12.5px; border-collapse: collapse;
+}
+.recipe-card table.recipe-ings th {
+  background: transparent; color: var(--muted);
+  font-size: 10px; text-transform: uppercase; letter-spacing: .5px;
+  padding: 4px 6px; border-bottom: 1px solid var(--line);
+}
+.recipe-card table.recipe-ings td {
+  padding: 5px 6px; border-bottom: 1px dashed var(--line); vertical-align: top;
+}
+.recipe-card table.recipe-ings tbody tr:hover td { background: transparent; }
+.recipe-card table.recipe-ings tbody tr:last-child td { border-bottom: none; }
+.recipe-card table.recipe-ings tfoot td {
+  border-top: 2px solid var(--dark); border-bottom: none;
+  padding-top: 7px; font-size: 12.5px;
+}
+.recipe-card table.recipe-ings tfoot td.ok { color: var(--ok); }
+.recipe-card table.recipe-ings tfoot td.warn { color: var(--warn); }
+.chip-mini {
+  display: inline-block; padding: 0 6px; border-radius: 999px;
+  font-size: 10px; background: var(--dark-soft); color: var(--ink-soft);
+  font-weight: 500; margin-left: 4px; vertical-align: middle;
+}
+.mat-link {
+  display: inline-block; margin-left: 4px; color: var(--muted);
+  text-decoration: none; font-size: 12px; line-height: 1;
+}
+.mat-link:hover { color: var(--dark); }
+.file-link {
+  display: inline-flex; align-items: center; gap: 4px; color: var(--dark);
+  text-decoration: none; font-size: 12px;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.file-link:hover { text-decoration: underline; }
+
+/* Colonne Facture du tableau Achats : largeur contenue, troncature au survol via title. */
+#achatsTable th:nth-child(8),
+#achatsTable td:nth-child(8) {
+  max-width: 140px; width: 140px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.facture-block { margin-top: 12px; }
+.facture-block input[type="file"] {
+  padding: 6px 0; border: none; background: transparent;
+}
+.recipe-card .card-actions {
+  display: flex; gap: 6px; margin-top: auto; padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.recipe-card .card-actions button { flex: 1; padding: 6px 10px; font-size: 12px; }
+
+/* ============ Forms ============ */
+.form-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.form-row label, label.block { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-soft); font-weight: 500; }
+.form-row label { flex: 1; min-width: 140px; }
+label.block { display: block; margin-top: 10px; }
+input[type="text"], input[type="email"], input[type="number"], input[type="date"], select, textarea {
+  padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 6px;
+  font-size: 14px; font-family: inherit; background: var(--panel); color: var(--ink);
+  width: 100%;
+  transition: border-color .12s, box-shadow .12s;
+}
+textarea { resize: vertical; }
+input:focus, select:focus, textarea:focus {
+  outline: none; border-color: var(--accent-strong);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* ============ Production result ============ */
+#prodResult { margin-top: 16px; }
+.prod-summary {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px; margin-bottom: 12px;
+}
+.prod-summary .stat { background: var(--panel); border: 1px solid var(--line); padding: 10px; border-radius: 6px; }
+.prod-summary .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+.prod-summary .value {
+  font-family: var(--font-num); font-variant-numeric: tabular-nums;
+  font-size: 18px; font-weight: 500; color: var(--ink);
+}
+
+/* Combobox de sélection recette : palette papier, items 44 px, dropdown overlay. */
+.combobox {
+  position: relative;
+  width: 100%;
+}
+.combobox-list {
+  position: absolute;
+  top: calc(100% + 4px); left: 0; right: 0; z-index: 20;
+  max-height: 280px; overflow-y: auto;
+  margin: 0; padding: 4px;
+  list-style: none;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.combobox-list[hidden] { display: none; }
+.combobox-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 44px; padding: 8px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--ink); font-size: 14px;
+}
+.combobox-item:hover,
+.combobox-item.highlighted { background: var(--bg-alt); }
+.combobox-item-name { font-weight: 500; }
+.combobox-item-type {
+  color: var(--muted); font-size: 12px;
+  text-transform: lowercase;
+}
+.combobox-empty {
+  padding: 12px;
+  color: var(--muted); font-size: 13px; font-style: italic;
+  text-align: center;
+}
+
+/* Toggle Vue Pesée / Détails comptables au-dessus du tableau de simulation. */
+.prod-table-header {
+  display: flex; justify-content: flex-end;
+  margin-bottom: 8px;
+}
+.prod-view-toggle {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 10px;
+  font-size: 13px; color: var(--ink-soft);
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer; user-select: none;
+  transition: border-color .12s, color .12s;
+}
+.prod-view-toggle:hover {
+  color: var(--ink); border-color: var(--line-strong);
+}
+.prod-view-toggle input[type="checkbox"] {
+  width: 16px; height: 16px;
+  accent-color: var(--accent-strong);
+  cursor: pointer;
+}
+
+/* Colonnes comptables masquées par défaut, révélées via toggle. */
+#prodSimTable .comptable { display: none; }
+#prodSimTable.show-comptable .comptable { display: table-cell; }
+
+/* La quantité à peser est l'info dominante au moment du geste. */
+#prodSimTable td.peser { font-size: 18px; }
+
+/* Flash bref sur la ligne d'une production tout juste validée, pour
+   matérialiser l'arrivée du résultat dans l'historique. */
+@keyframes flashRow {
+  0%   { background-color: var(--accent-soft); }
+  100% { background-color: transparent; }
+}
+#productionsTable tr.flash-new td {
+  animation: flashRow 1.5s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+/* Porte de validation quand la production passe en déficit. */
+.deficit-gate {
+  display: flex; align-items: flex-start; gap: 10px;
+  margin-top: 14px; padding: 12px 14px;
+  background: var(--warn-soft); border: 1px solid var(--warn);
+  border-radius: var(--radius);
+  font-size: 14px; color: var(--ink); line-height: 1.5;
+  cursor: pointer;
+}
+.deficit-gate input[type="checkbox"] {
+  width: 20px; height: 20px;
+  margin-top: 2px; flex-shrink: 0;
+  accent-color: var(--warn);
+  cursor: pointer;
+}
+.deficit-gate strong { color: var(--warn); }
+
+/* ============ Ingredients editor ============ */
+.ing-row {
+  display: grid; grid-template-columns: 2fr 1fr auto; gap: 8px; align-items: center; margin-bottom: 6px;
+}
+.ing-total {
+  margin-top: 10px; padding: 8px 12px; background: var(--bg-alt);
+  border: 1px solid var(--line); border-radius: 6px;
+  font-size: 13px; display: flex; justify-content: space-between; align-items: center;
+}
+.ing-total.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+.ing-total.ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+
+/* ============ Subtabs ============ */
+.subtabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+.subtab {
+  background: transparent; border: none; padding: 10px 16px; cursor: pointer;
+  color: var(--muted); border-bottom: 2px solid transparent; font-size: 14px; font-weight: 500;
+  transition: color .12s, border-color .12s;
+}
+.subtab:hover { color: var(--ink); }
+.subtab.active { color: var(--ink); border-bottom-color: var(--accent); }
+.subtab-content { display: none; }
+.subtab-content.active { display: block; }
+
+/* ============ Modal ============ */
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(45,45,45,.45);
+  display: flex; align-items: center; justify-content: center; z-index: 100;
+}
+.modal-backdrop.hidden { display: none; }
+.modal {
+  background: var(--panel); border-radius: var(--radius);
+  width: 90%; max-width: 720px; max-height: 90vh; overflow: auto;
+  box-shadow: var(--shadow-strong);
+  border: 1px solid var(--line);
+}
+.modal-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 16px 20px; border-bottom: 1px solid var(--line);
+  background: var(--bg-alt);
+  border-top-left-radius: var(--radius); border-top-right-radius: var(--radius);
+}
+.modal-header h3 { margin: 0; font-size: 16px; color: var(--ink); }
+.modal-body { padding: 20px; }
+.modal-footer {
+  padding: 14px 20px; border-top: 1px solid var(--line);
+  display: flex; justify-content: flex-end; gap: 8px;
+  background: var(--bg-alt);
+  border-bottom-left-radius: var(--radius); border-bottom-right-radius: var(--radius);
+}
+
+/* ============ Loading & Toasts ============ */
+.loading {
+  position: fixed; inset: 0; background: rgba(250,246,236,.7); z-index: 200;
+  display: flex; align-items: center; justify-content: center;
+}
+.loading.hidden { display: none; }
+.spinner {
+  width: 32px; height: 32px; border: 3px solid var(--line);
+  border-top-color: var(--dark); border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+#toasts {
+  position: fixed; bottom: 20px; right: 20px; z-index: 300;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.toast {
+  background: var(--dark); color: var(--panel); padding: 10px 14px;
+  border-radius: 4px; font-size: 13px; max-width: 360px;
+  box-shadow: var(--shadow-strong);
+  animation: slideIn .2s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.toast.ok { background: var(--ok); }
+.toast.err { background: var(--danger); }
+.toast.warn { background: var(--warn); }
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(30px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.hidden { display: none !important; }
+.muted { color: var(--muted); }
+.empty { padding: 20px; color: var(--muted); text-align: center; font-style: italic; }
+.row-flex { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+/* ============ Champs obligatoires ============ */
+label.required {
+  position: relative;
+}
+label.required::before {
+  content: "*";
+  color: var(--danger);
+  font-weight: 700;
+  position: absolute;
+  top: 0;
+  right: 4px;
+  font-size: 14px;
+  line-height: 1.4;
+  pointer-events: none;
+}
+.required-mark {
+  color: var(--danger);
+  font-weight: 700;
+  margin-left: 4px;
+}
+
+/* ============ Recette : image ============ */
+.image-block {
+  display: flex; gap: 14px; align-items: flex-start;
+  margin-top: 10px; padding: 12px; border: 1px solid var(--line);
+  border-radius: var(--radius); background: var(--bg-alt);
+}
+.image-preview {
+  width: 120px; height: 120px; border-radius: var(--radius);
+  overflow: hidden; flex-shrink: 0;
+  background: var(--panel); border: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: center;
+}
+.image-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.image-placeholder { color: var(--muted); font-size: 12px; text-align: center; padding: 10px; }
+.image-controls { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.ghost-file { display: inline-block; }
+.btn {
+  display: inline-block; padding: 8px 14px; border-radius: var(--radius);
+  cursor: pointer; font-weight: 500; font-size: 13px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel); color: var(--ink);
+  transition: background .12s, border-color .12s;
+}
+.btn.ghost:hover { background: var(--accent-soft); border-color: var(--accent); }
+
+.recipe-img {
+  width: 100%; height: 140px; overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--bg-alt);
+  margin-bottom: 6px;
+}
+.recipe-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* ============ A11y : focus clavier ============ */
+button.primary:focus-visible,
+button.danger:focus-visible,
+button.ghost:focus-visible,
+.btn:focus-visible,
+.tab:focus-visible,
+.subtab:focus-visible,
+.icon-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* ============ A11y : motion réduite ============ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand" aria-label="Blombos">
+    <svg class="brand-logo" viewBox="0 0 1280 163" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="brandLogoTitle">
+      <title id="brandLogoTitle">Blombos</title>
+      <path d="M1236.12 43.6585C1231.29 34.4442 1219.23 29.3982 1204.31 29.3982C1185.66 29.3982 1175.13 37.0768 1175.13 45.633C1175.13 53.0923 1180.61 57.4801 1196.41 59.4546L1225.59 62.9648C1264.2 67.572 1280 85.5619 1280 111.23C1280.22 143.042 1253.67 162.568 1209.35 162.568C1159.55 162.568 1135.64 138.874 1131.91 107.281H1167.45C1170.74 122.419 1185.22 132.95 1208.7 132.95C1231.95 132.95 1244.24 125.93 1244.02 113.644C1244.02 102.894 1237.22 96.9702 1217.91 94.5569L1189.17 91.2661C1156.92 87.317 1139.37 73.7149 1139.37 48.4851C1139.37 20.4032 1163.94 0 1204.31 0C1240.95 0 1267.71 15.1379 1275.83 43.6585H1236.12Z" fill="currentColor"/>
+      <path d="M1019.69 162.348C972.304 162.348 936.763 129.44 936.763 81.1741C936.763 32.689 973.84 0 1019.69 0C1066.86 0 1102.4 32.9084 1102.4 81.1741C1102.4 129.659 1065.32 162.348 1019.69 162.348ZM1019.69 31.8115C993.585 31.5921 972.523 50.2402 972.523 81.1741C972.523 112.327 992.488 130.317 1019.69 130.537C1046.68 130.756 1066.86 112.108 1066.86 81.1741C1066.86 50.0208 1045.8 32.0309 1019.69 31.8115Z" fill="currentColor"/>
+      <path d="M762.668 159.061V3.29395H847.572C879.822 3.29395 895.618 21.2839 895.618 43.881C895.618 56.6056 889.256 68.0139 877.628 74.8149C897.154 81.8354 904.832 98.0702 904.832 113.208C904.832 142.387 883.332 159.061 850.424 159.061H762.668ZM797.112 129.662H848.669C862.929 129.662 871.266 121.984 871.266 110.575C871.266 99.606 862.929 91.0498 848.888 91.0498H797.112V129.662ZM797.112 63.6261H844.062C855.909 63.4067 861.832 56.825 861.832 48.0494C861.832 39.7126 855.25 32.6921 844.281 32.6921H797.112V63.6261Z" fill="currentColor"/>
+      <path d="M534.818 159.061V3.29395H579.354L623.671 113.647L667.33 3.29395H711.866V159.061H678.738V50.2433L634.86 159.061H610.947L567.507 49.8045V159.061H534.818Z" fill="currentColor"/>
+      <path d="M409.649 162.348C362.261 162.348 326.72 129.44 326.72 81.1741C326.72 32.689 363.797 0 409.649 0C456.818 0 492.359 32.9084 492.359 81.1741C492.359 129.659 455.282 162.348 409.649 162.348ZM409.649 31.8115C383.542 31.5921 362.48 50.2402 362.48 81.1741C362.48 112.327 382.445 130.317 409.649 130.537C436.634 130.756 456.818 112.108 456.818 81.1741C456.818 50.0208 435.756 32.0309 409.649 31.8115Z" fill="currentColor"/>
+      <path d="M181.996 159.061V3.29395H216.66V128.127H304.196V159.061H181.996Z" fill="currentColor"/>
+      <path d="M0 159.061V3.29395H84.9037C117.154 3.29395 132.95 21.2839 132.95 43.881C132.95 56.6056 126.588 68.0139 114.96 74.8149C134.486 81.8354 142.164 98.0702 142.164 113.208C142.164 142.387 120.664 159.061 87.7558 159.061H0ZM34.4442 129.662H86.0007C100.261 129.662 108.598 121.984 108.598 110.575C108.598 99.606 100.261 91.0498 86.2201 91.0498H34.4442V129.662ZM34.4442 63.6261H81.3935C93.2406 63.4067 99.1641 56.825 99.1641 48.0494C99.1641 39.7126 92.5824 32.6921 81.6129 32.6921H34.4442V63.6261Z" fill="currentColor"/>
+    </svg>
+    <span class="visually-hidden" id="appTitle">Blombos</span>
+  </div>
+  <nav class="tabs" id="mainTabs">
+    <button data-tab="dashboard" class="tab active">Tableau de bord</button>
+    <button data-tab="matieres" class="tab">Matières</button>
+    <button data-tab="recettes" class="tab">Recettes</button>
+    <button data-tab="produire" class="tab">Produire</button>
+    <button data-tab="achats" class="tab">Achats</button>
+    <button data-tab="historique" class="tab">Historique</button>
+  </nav>
+  <div class="user">
+    <span id="userEmail" class="email"></span>
+    <button type="button" class="link-btn hidden" id="btnLogout">Se déconnecter</button>
+  </div>
+</header>
+
+<main id="app">
+  <!-- Tableau de bord -->
+  <section id="tab-dashboard" class="tab-content active">
+    <div class="kpis" id="kpis"></div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Alertes stock</h3>
+        <div id="alertesList"></div>
+      </div>
+      <div class="card">
+        <h3>Répartition par catégorie</h3>
+        <div id="repartitionList"></div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Dernières productions</h3>
+        <div id="lastProductions"></div>
+      </div>
+      <div class="card">
+        <h3>Derniers achats</h3>
+        <div id="lastAchats"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Matières -->
+  <section id="tab-matieres" class="tab-content">
+    <div class="toolbar">
+      <input type="search" id="searchMatiere" placeholder="Rechercher une matière…">
+      <select id="filterCategorie">
+        <option value="">Toutes catégories</option>
+      </select>
+      <select id="filterFournisseur">
+        <option value="">Tous fournisseurs</option>
+      </select>
+      <select id="filterStatutStock" title="Filtrer par statut du stock">
+        <option value="">Statut stock — toutes</option>
+        <option value="en_stock">En stock</option>
+        <option value="hors_stock">Hors stock</option>
+        <option value="sous_seuil">Sous seuil</option>
+      </select>
+      <label class="inline"><input type="checkbox" id="filterAlertes"> Uniquement sous seuil</label>
+      <button class="primary" id="btnNewMatiere">+ Nouvelle matière</button>
+    </div>
+    <div class="table-wrap">
+      <table id="matieresTable" class="sortable">
+        <thead>
+          <tr>
+            <th data-sort="nom" class="th-sort">Nom</th>
+            <th data-sort="categorie" class="th-sort">Catégorie</th>
+            <th data-sort="unit" class="th-sort">Unité</th>
+            <th data-sort="stock_courant_kg" class="th-sort num">Stock</th>
+            <th data-sort="seuil_min_kg" class="th-sort num">Seuil min</th>
+            <th data-sort="fournisseur" class="th-sort">Fournisseur</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Recettes -->
+  <section id="tab-recettes" class="tab-content">
+    <div class="toolbar">
+      <input type="search" id="searchRecette" placeholder="Rechercher une recette…">
+      <select id="filterTypeRecette">
+        <option value="">Tous types</option>
+      </select>
+      <button class="primary" id="btnNewRecette">+ Nouvelle recette</button>
+    </div>
+    <div id="recettesList" class="cards"></div>
+  </section>
+
+  <!-- Produire -->
+  <section id="tab-produire" class="tab-content">
+    <div class="card">
+      <h3>Calculer et lancer une production</h3>
+      <div class="form-row">
+        <label class="required">Recette
+          <div class="combobox" id="prodRecetteCombobox">
+            <input type="hidden" id="prodRecette">
+            <input type="text" id="prodRecetteSearch" autocomplete="off"
+                   placeholder="Rechercher une recette…"
+                   role="combobox" aria-autocomplete="list" aria-expanded="false"
+                   aria-controls="prodRecetteList">
+            <ul class="combobox-list" id="prodRecetteList" role="listbox" hidden></ul>
+          </div>
+        </label>
+        <label class="required">Poids total (kg)
+          <input type="number" id="prodPoids" step="0.01" min="0" value="5">
+        </label>
+        <button class="primary" id="btnSimulate">Calculer</button>
+      </div>
+    </div>
+    <div id="prodResult"></div>
+    <h3 class="section-title">Productions</h3>
+    <div class="table-wrap">
+      <table id="productionsTable">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Recette</th>
+            <th class="num">Poids (kg)</th>
+            <th class="num">Coût approx.</th>
+            <th class="num">Lignes</th>
+            <th>Par</th>
+            <th>Notes</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Achats -->
+  <section id="tab-achats" class="tab-content">
+    <div class="toolbar">
+      <input type="search" id="searchAchatMatiere" placeholder="Rechercher une matière…">
+      <select id="filterAchatMois">
+        <option value="">Tous les mois</option>
+      </select>
+      <select id="filterAchatFournisseur">
+        <option value="">Tous fournisseurs</option>
+      </select>
+      <button class="primary" id="btnNewAchat">+ Nouvel achat</button>
+    </div>
+    <div class="table-wrap">
+      <table id="achatsTable">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Matière</th>
+            <th class="num">Quantité</th>
+            <th class="num">Restant</th>
+            <th class="num">Prix total</th>
+            <th class="num">Prix/unité</th>
+            <th>Fournisseur</th>
+            <th>Facture</th>
+            <th>Utilisateur</th>
+            <th>Notes</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Historique -->
+  <section id="tab-historique" class="tab-content">
+    <div class="table-wrap">
+      <table id="journalTable">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Action</th>
+            <th>Cible</th>
+            <th>Détails</th>
+            <th>Par</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<!-- Toasts -->
+<div id="toasts"></div>
+
+<!-- Modales -->
+<div id="modalBackdrop" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle"></h3>
+      <button class="icon-btn" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer" id="modalFooter"></div>
+  </div>
+</div>
+
+<!-- Email code login -->
+<div id="login" class="login hidden" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+  <form class="login-card" id="loginForm" novalidate>
+    <h1 id="loginTitle">Connexion</h1>
+    <p class="login-hint" id="loginHint"></p>
+    <label class="block" id="loginEmailField">Email
+      <input type="email" id="loginEmail" autocomplete="email" required>
+    </label>
+    <label class="block hidden" id="loginCodeField">Code reçu par email
+      <input type="text" id="loginCode" inputmode="numeric" autocomplete="one-time-code"
+             maxlength="6" pattern="[0-9]*">
+    </label>
+    <p class="login-error" id="loginError" role="alert"></p>
+    <button type="submit" class="primary" id="loginSubmit"></button>
+    <button type="button" class="link-btn hidden" id="loginBack">Changer d'email ou renvoyer un code</button>
+  </form>
+</div>
+
+<div id="loading" class="loading hidden"><div class="spinner"></div></div>
+
+<script>window.ATELIER_API_URL = "https://script.google.com/macros/s/AKfycbzTV353ZTWGLXq8RMtj_76y79U2k8Lc3Rl5HPUyHRdtWnnoMYpt6K-T7n1o-9MTGii8/exec";</script>
+<script>
+/* ==================================================================
+   ATELIER CÉRAMIQUE — Client JavaScript
+   ================================================================== */
+
+/* ---------- État global ---------- */
+const State = {
+  context: null,
+  matieres: [],
+  recettes: [],
+  categoriesMatieres: [],
+  typesRecettes: [],
+  fournisseurs: [],
+  dashboard: null,
+  achats: [],
+  productions: [],
+  // Facture en cours de préparation pour l'achat courant (upload terminé)
+  pendingFacture: null, // { url, filename, mimeType } ou null
+  // Tri actif de la table Matières : { key: string, dir: 'asc'|'desc' }
+  matieresSort: { key: 'nom', dir: 'asc' },
+  loaded: {
+    dashboard: false,
+    matieres: false,
+    recettes: false,
+    produire: false,
+    achats: false,
+    historique: false
+  }
+};
+function _invalidate(keys) {
+  (keys || []).forEach(k => { State.loaded[k] = false; });
+}
+
+/**
+ * Ajoute une valeur (trimée) à un tableau si elle n'y est pas déjà
+ * (comparaison insensible à la casse), puis re-trie le tableau en français.
+ * Retourne true si une nouvelle valeur a été ajoutée.
+ */
+function _addUniqueValue(arr, value) {
+  const v = (value == null ? '' : String(value)).trim();
+  if (!v) return false;
+  const lc = v.toLowerCase();
+  if (arr.some(x => String(x).toLowerCase() === lc)) return false;
+  arr.push(v);
+  arr.sort((a, b) => String(a).localeCompare(String(b), 'fr', { sensitivity: 'base' }));
+  return true;
+}
+
+/** Rafraîchit le datalist global des fournisseurs (utilisé sur l'onglet Achats). */
+function renderAchatFournDatalist() {
+  const dl = $('#achatFournList');
+  if (!dl) return;
+  dl.innerHTML = State.fournisseurs.map(f => `<option value="${esc(f)}">`).join('');
+}
+
+/* ---------- Helpers ---------- */
+const $ = (sel, root) => (root || document).querySelector(sel);
+const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+
+function esc(s) {
+  if (s === null || s === undefined) return '';
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function fmtKg(n)    { return (Number(n) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
+/**
+ * Formate un poids en kg pour les tableaux Matières : tronqué à 2 décimales,
+ * sans aucun arrondi (les décimales suivantes sont coupées, pas arrondies).
+ *   1.2399  → "1,23"
+ *   1.2     → "1,20"
+ */
+function fmtKgMatiere(n) {
+  const v = Number(n) || 0;
+  const truncated = Math.trunc(v * 100) / 100;
+  return truncated.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function fmtG(n)     { return (Number(n) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 2 }); }
+function fmtEur(n)   { return (Number(n) || 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }); }
+/**
+ * Formate un identifiant utilisateur (email ou chaîne libre) en affichage lisible :
+ * prend le local-part de l'email, sépare sur ". _ - + espace", puis
+ * capitalise chaque segment et les joint par un espace.
+ *   "mathieu@domaine.com"             → "Mathieu"
+ *   "mathieu.domingues@domaine.com"   → "Mathieu Domingues"
+ *   "domingues.mathieu@domaine.com"   → "Domingues Mathieu"
+ *   "Mathieu Domingues"               → "Mathieu Domingues"
+ */
+function fmtUser(s) {
+  if (!s) return '—';
+  const str = String(s).trim();
+  if (!str) return '—';
+  const local = (str.indexOf('@') !== -1) ? str.split('@')[0] : str;
+  const parts = local.split(/[\s._\-+]+/).filter(Boolean);
+  if (parts.length === 0) return str;
+  return parts.map(p => p.charAt(0).toUpperCase() + p.slice(1).toLowerCase()).join(' ');
+}
+function fmtNum(n, d) {
+  return (Number(n) || 0).toLocaleString('fr-FR', {
+    minimumFractionDigits: d != null ? d : 2,
+    maximumFractionDigits: d != null ? d : 2
+  });
+}
+function fmtDate(d) {
+  if (!d) return '';
+  const dt = (d instanceof Date) ? d : new Date(d);
+  if (isNaN(dt)) return String(d);
+  return dt.toLocaleDateString('fr-FR') + ' ' + dt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+function fmtDateShort(d) {
+  if (!d) return '';
+  const dt = (d instanceof Date) ? d : new Date(d);
+  if (isNaN(dt)) return String(d);
+  return dt.toLocaleDateString('fr-FR');
+}
+
+function showLoading(on) { $('#loading').classList.toggle('hidden', !on); }
+function toast(msg, kind) {
+  const el = document.createElement('div');
+  el.className = 'toast ' + (kind || '');
+  el.textContent = msg;
+  $('#toasts').appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; }, 2500);
+  setTimeout(() => el.remove(), 2900);
+}
+
+// Set only in the GitHub Pages build (see build-pages.sh).
+const API_URL = window.ATELIER_API_URL || '';
+
+/**
+ * Served by Apps Script: google.script.run. Hosted elsewhere: fetch to doPost.
+ * No cookie goes with the fetch, so Google cannot redirect it to /u/1/
+ * when the browser has several Google accounts signed in.
+ */
+function runServer(fn, ...args) {
+  if (!API_URL) {
+    return new Promise((resolve, reject) => {
+      google.script.run
+        .withSuccessHandler(resolve)
+        .withFailureHandler(err => reject(err))
+        [fn](...args);
+    });
+  }
+  // text/plain keeps the request "simple": no CORS preflight, which Apps Script refuses.
+  return fetch(API_URL, {
+    method: 'POST',
+    credentials: 'omit',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ fn: fn, args: args })
+  })
+    .catch(() => { throw new Error('Serveur injoignable. Vérifiez la connexion.'); })
+    .then(res => res.json())
+    .then(res => {
+      if (!res.ok) throw new Error(res.error);
+      return res.value;
+    });
+}
+
+/* ---------- Session (email code login, see Auth.gs) ---------- */
+const SESSION_STORAGE_KEY = 'atelier_session';
+const LAST_EMAIL_STORAGE_KEY = 'atelier_last_email';
+// Must match AUTH.ERROR_SESSION in Auth.gs.
+const SESSION_ERROR = 'SESSION_EXPIRED';
+
+// localStorage can throw (private mode, blocked storage): keep a copy in memory.
+let memorySession = null;
+
+function getSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) { /* storage unavailable */ }
+  return memorySession;
+}
+
+function saveSession(session) {
+  memorySession = session;
+  try {
+    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+    localStorage.setItem(LAST_EMAIL_STORAGE_KEY, session.email);
+  } catch (e) { /* storage unavailable */ }
+}
+
+function clearSession() {
+  memorySession = null;
+  try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (e) { /* storage unavailable */ }
+}
+
+function sessionExpiredError() {
+  const err = new Error('Session expirée, reconnectez-vous.');
+  err.isSessionError = true;
+  return err;
+}
+
+/**
+ * Every data call goes through the server api() with the session token.
+ * An expired or revoked session brings back the login screen.
+ */
+function call(fn, ...args) {
+  const session = getSession();
+  if (!session) {
+    showLogin();
+    return Promise.reject(sessionExpiredError());
+  }
+  return runServer('api', session.token, fn, args).catch(err => {
+    if (String((err && err.message) || err).indexOf(SESSION_ERROR) !== -1) {
+      clearSession();
+      showLogin('Votre session a expiré. Reconnectez-vous.');
+      throw sessionExpiredError();
+    }
+    throw err;
+  });
+}
+
+async function withLoading(promise) {
+  showLoading(true);
+  try { return await promise; }
+  finally { showLoading(false); }
+}
+
+/**
+ * Empêche le double-submit : désactive le bouton et montre un libellé
+ * "en cours" pendant l'exécution d'une promesse. L'ancien libellé est
+ * restauré à la fin, succès ou échec.
+ */
+async function withSubmitLock(btn, asyncFn) {
+  if (!btn) return asyncFn();
+  if (btn.disabled) return;  // déjà en cours
+  const original = btn.textContent;
+  btn.disabled = true;
+  btn.classList.add('is-loading');
+  try {
+    return await asyncFn();
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove('is-loading');
+    btn.textContent = original;
+  }
+}
+
+/**
+ * Debounce classique : attend `ms` millisecondes sans nouvelle invocation
+ * avant d'appeler la fonction. Utilisé pour les champs de recherche.
+ */
+function debounce(fn, ms) {
+  let t;
+  return function () {
+    const args = arguments;
+    const ctx = this;
+    clearTimeout(t);
+    t = setTimeout(() => fn.apply(ctx, args), ms);
+  };
+}
+
+/* ---------- Modale ---------- */
+function openModal(title, bodyHTML, buttons) {
+  const modalEl = document.querySelector('#modalBackdrop .modal');
+  if (modalEl) modalEl.style.maxWidth = '';
+  $('#modalTitle').textContent = title;
+  $('#modalBody').innerHTML = bodyHTML;
+  const footer = $('#modalFooter');
+  footer.innerHTML = '';
+  (buttons || []).forEach(b => {
+    const btn = document.createElement('button');
+    btn.textContent = b.label;
+    btn.className = b.kind || 'ghost';
+    // Verrou anti-double-clic pour les actions mutantes (primary, danger).
+    // Les actions non-mutantes (Annuler/Fermer) n'en ont pas besoin.
+    const needsLock = b.kind === 'primary' || b.kind === 'danger';
+    btn.onclick = async () => {
+      if (!b.onClick) return;
+      if (btn.disabled) return;
+      if (needsLock) {
+        btn.disabled = true;
+        btn.classList.add('is-loading');
+      }
+      try {
+        const result = b.onClick();
+        if (result && result.then) {
+          try { await result; } catch (e) { /* l'erreur est déjà loggée */ }
+        }
+      } finally {
+        if (needsLock) {
+          btn.disabled = false;
+          btn.classList.remove('is-loading');
+        }
+      }
+    };
+    footer.appendChild(btn);
+  });
+  $('#modalBackdrop').classList.remove('hidden');
+}
+function closeModal() { $('#modalBackdrop').classList.add('hidden'); }
+
+/* ---------- Navigation onglets (avec persistance via hash URL) ---------- */
+const VALID_TABS = ['dashboard', 'matieres', 'recettes', 'produire', 'achats', 'historique'];
+
+function activateTab(tab, opts) {
+  opts = opts || {};
+  if (!VALID_TABS.includes(tab)) tab = 'dashboard';
+  $$('#mainTabs .tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  $$('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'tab-' + tab));
+  if (!opts.skipHash) {
+    try { history.replaceState(null, '', '#' + tab); } catch (e) {}
+  }
+  return onTabChange(tab, opts);
+}
+
+function initTabs() {
+  $$('#mainTabs .tab').forEach(btn => {
+    btn.addEventListener('click', () => activateTab(btn.dataset.tab));
+  });
+  $$('.subtab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const st = btn.dataset.subtab;
+      const parent = btn.closest('.tab-content');
+      $$('.subtab', parent).forEach(b => b.classList.toggle('active', b === btn));
+      $$('.subtab-content', parent).forEach(c => c.classList.toggle('active', c.id === 'sub-' + st));
+      onSubtabChange(st);
+    });
+  });
+  window.addEventListener('hashchange', () => {
+    const tab = (location.hash || '').replace('#', '') || 'dashboard';
+    activateTab(tab, { skipHash: true });
+  });
+}
+
+async function onTabChange(tab, opts) {
+  opts = opts || {};
+  const force = !!opts.force;
+  if (tab === 'dashboard') await loadDashboard(force);
+  else if (tab === 'matieres') await loadMatieres(force);
+  else if (tab === 'recettes') await loadRecettes(force);
+  else if (tab === 'produire') await loadProduireTab(force);
+  else if (tab === 'achats') await loadAchatsTab(force);
+  else if (tab === 'historique') await loadHistoriqueTab(force);
+}
+
+async function onSubtabChange(st) {
+  if (st === 'journal') await loadJournalTable();
+}
+
+/* ==================================================================
+   DASHBOARD
+   ================================================================== */
+async function loadDashboard(force) {
+  if (!force && State.loaded.dashboard && State.dashboard) {
+    renderDashboard(State.dashboard);
+    return;
+  }
+  const d = await withLoading(call('getDashboard'));
+  if (!d) { toast('Dashboard vide', 'err'); return; }
+  State.dashboard = d;
+  State.loaded.dashboard = true;
+  renderDashboard(d);
+}
+
+/**
+ * Agrège les stocks par unité en deux totaux kg et L :
+ *   kg total = somme des 'kg' + somme des 'g' / 1000
+ *   L total  = somme des 'L'  + somme des 'ml' / 1000
+ */
+function _aggregateStockKgL(totals) {
+  let kg = 0, L = 0;
+  (Array.isArray(totals) ? totals : []).forEach(t => {
+    const s = Number(t.stock) || 0;
+    if (t.unit === 'kg') kg += s;
+    else if (t.unit === 'g') kg += s / 1000;
+    else if (t.unit === 'L') L += s;
+    else if (t.unit === 'ml') L += s / 1000;
+  });
+  return { kg, L };
+}
+
+
+
+
+function renderDashboard(d) {
+
+  // Agrégat stock : g → kg, ml → L. Matières sans stock n'apparaissent pas
+  // (le backend filtre déjà les unités à zéro).
+  const stockAgg = _aggregateStockKgL(d.stock_totals_by_unit);
+  const stockParts = [];
+  if (stockAgg.kg > 1e-9) stockParts.push(`${fmtKg(stockAgg.kg)} <span style="font-size:14px;color:var(--muted)">kg</span>`);
+  if (stockAgg.L > 1e-9)  stockParts.push(`${fmtKg(stockAgg.L)} <span style="font-size:14px;color:var(--muted)">L</span>`);
+  const stockDisplay = stockParts.length > 0 ? stockParts.join(' · ') : '—';
+
+  $('#kpis').innerHTML = `
+    <div class="kpi ${d.nb_alertes > 0 ? 'alert' : ''}">
+      <div class="label">Alertes seuil min</div>
+      <div class="value">${d.nb_alertes}</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Stock total</div>
+      <div class="value">${stockDisplay}</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Valorisation stock</div>
+      <div class="value">${fmtEur(d.valorisation_totale_eur)}</div>
+      <div class="sub">coût réel des lots restants</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Coût total des achats</div>
+      <div class="value">${fmtEur(d.cout_total_achats_eur || 0)}</div>
+      <div class="sub">depuis toujours</div>
+    </div>
+  `;
+
+  $('#alertesList').innerHTML = d.alertes.length === 0
+    ? '<div class="empty">Aucune matière sous le seuil minimum 🌿</div>'
+    : '<table><thead><tr><th>Matière</th><th class="num">Stock</th><th class="num">Seuil</th></tr></thead><tbody>' +
+      d.alertes.map(m => `
+        <tr class="alerte">
+          <td>${esc(m.nom)} <span class="chip">${esc(m.categorie)}</span></td>
+          <td class="num">${fmtKg(m.stock_courant_kg)} kg</td>
+          <td class="num">${fmtKg(m.seuil_min_kg)} kg</td>
+        </tr>
+      `).join('') + '</tbody></table>';
+
+  $('#repartitionList').innerHTML = d.repartition.length === 0
+    ? '<div class="empty">Pas encore de matières.</div>'
+    : '<table><thead><tr><th>Catégorie</th><th class="num">Nb</th><th class="num">Stock</th><th class="num">Valorisation</th></tr></thead><tbody>' +
+      d.repartition.map(r => `
+        <tr>
+          <td>${esc(r.categorie)}</td>
+          <td class="num">${r.nb}</td>
+          <td class="num">${fmtKg(r.stock_kg)} kg</td>
+          <td class="num">${fmtEur(r.valorisation_eur)}</td>
+        </tr>
+      `).join('') + '</tbody></table>';
+
+  $('#lastProductions').innerHTML = d.last_productions.length === 0
+    ? '<div class="empty">Pas encore de productions enregistrées.</div>'
+    : '<table><thead><tr><th>Date</th><th>Recette</th><th class="num">Poids</th><th class="num">Coût</th></tr></thead><tbody>' +
+      d.last_productions.map(p => `
+        <tr>
+          <td>${fmtDateShort(p.date)}</td>
+          <td>${esc(p.nom_recette)}</td>
+          <td class="num">${fmtKg(p.poids_total_kg)} kg</td>
+          <td class="num">${fmtEur(p.cout_approx_eur)}</td>
+        </tr>
+      `).join('') + '</tbody></table>';
+
+  $('#lastAchats').innerHTML = d.last_achats.length === 0
+    ? '<div class="empty">Pas encore d\'achats enregistrés.</div>'
+    : '<table><thead><tr><th>Date</th><th>Matière</th><th class="num">Quantité</th><th class="num">Total</th></tr></thead><tbody>' +
+      d.last_achats.map(a => `
+        <tr>
+          <td>${fmtDateShort(a.date)}</td>
+          <td>${esc(a.nom_matiere)}</td>
+          <td class="num">${fmtKg(a.quantite_kg)} kg</td>
+          <td class="num">${fmtEur(a.prix_total_eur)}</td>
+        </tr>
+      `).join('') + '</tbody></table>';
+}
+
+/* ==================================================================
+   MATIÈRES
+   ================================================================== */
+async function loadMatieres(force) {
+  if (!force && State.loaded.matieres) {
+    _renderMatieresFilters();
+    renderMatieresTable();
+    return;
+  }
+  const [matieres, cats] = await withLoading(Promise.all([
+    call('listMatieres'),
+    call('listCategoriesMatieres')
+  ]));
+  State.matieres = Array.isArray(matieres) ? matieres : [];
+  State.categoriesMatieres = Array.isArray(cats) ? cats : [];
+  State.loaded.matieres = true;
+  _renderMatieresFilters();
+  renderMatieresTable();
+}
+
+function _renderMatieresFilters() {
+
+  const select = $('#filterCategorie');
+  const current = select.value;
+  select.innerHTML = '<option value="">Toutes catégories</option>' +
+    State.categoriesMatieres.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  select.value = current;
+
+  const selFour = $('#filterFournisseur');
+  if (selFour) {
+    const currentF = selFour.value;
+    // Construit la liste des fournisseurs réellement associés à des matières
+    const fourSet = new Set();
+    (State.matieres || []).forEach(m => {
+      const f = (m.fournisseur || '').trim();
+      if (f) fourSet.add(f);
+    });
+    const fours = Array.from(fourSet).sort((a, b) =>
+      String(a).localeCompare(String(b), 'fr', { sensitivity: 'base' }));
+    selFour.innerHTML = '<option value="">Tous fournisseurs</option>' +
+      fours.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join('');
+    selFour.value = currentF;
+  }
+}
+
+/* Comparateur utilisé pour le tri des matières. Gère les nombres (stock, prix,
+ * valorisation, seuil) et les chaînes (nom, catégorie, fournisseur). Les valeurs
+ * null/undefined sont toujours placées en fin. */
+function _matiereCompare(a, b, key, dir) {
+  const mul = dir === 'desc' ? -1 : 1;
+  const va = a[key];
+  const vb = b[key];
+  const isNumKey = ['stock_courant_kg', 'seuil_min_kg', 'prix_eur_kg', 'valorisation_eur'].includes(key);
+  if (isNumKey) {
+    const na = (va == null || va === '') ? null : Number(va);
+    const nb = (vb == null || vb === '') ? null : Number(vb);
+    if (na == null && nb == null) return 0;
+    if (na == null) return 1;
+    if (nb == null) return -1;
+    return (na - nb) * mul;
+  }
+  const sa = (va == null ? '' : String(va)).trim();
+  const sb = (vb == null ? '' : String(vb)).trim();
+  if (!sa && !sb) return 0;
+  if (!sa) return 1;
+  if (!sb) return -1;
+  return sa.localeCompare(sb, 'fr', { sensitivity: 'base' }) * mul;
+}
+
+function _updateSortIndicators() {
+  const thead = document.querySelector('#matieresTable thead');
+  if (!thead) return;
+  $$('.th-sort', thead).forEach(th => {
+    th.classList.remove('sort-asc', 'sort-desc');
+    if (th.dataset.sort === State.matieresSort.key) {
+      th.classList.add(State.matieresSort.dir === 'desc' ? 'sort-desc' : 'sort-asc');
+    }
+  });
+}
+
+function _setMatiereSort(key) {
+  const s = State.matieresSort;
+  if (s.key === key) {
+    s.dir = s.dir === 'asc' ? 'desc' : 'asc';
+  } else {
+    s.key = key;
+    // Par défaut : numérique → desc (plus gros en premier), texte → asc
+    const isNumKey = ['stock_courant_kg', 'seuil_min_kg', 'prix_eur_kg', 'valorisation_eur'].includes(key);
+    s.dir = isNumKey ? 'desc' : 'asc';
+  }
+  renderMatieresTable();
+}
+
+function renderMatieresTable() {
+  const search = ($('#searchMatiere').value || '').toLowerCase();
+  const cat = $('#filterCategorie').value;
+  const fourFilter = ($('#filterFournisseur') && $('#filterFournisseur').value) || '';
+  const onlyAlert = $('#filterAlertes').checked;
+  const statut = ($('#filterStatutStock') && $('#filterStatutStock').value) || '';
+  const list = Array.isArray(State.matieres) ? State.matieres : [];
+
+  const rows = list.filter(m => {
+    if (search && !(m.nom || '').toLowerCase().includes(search)
+              && !(m.fournisseur || '').toLowerCase().includes(search)
+              && !(m.notes || '').toLowerCase().includes(search)) return false;
+    if (cat && m.categorie !== cat) return false;
+    if (fourFilter && (m.fournisseur || '') !== fourFilter) return false;
+    if (onlyAlert && !m.sous_seuil) return false;
+    if (statut) {
+      const s = Number(m.stock_courant_kg) || 0;
+      if (statut === 'en_stock' && s <= 1e-9) return false;
+      if (statut === 'hors_stock' && s > 1e-9) return false;
+      if (statut === 'sous_seuil' && !m.sous_seuil) return false;
+    }
+    return true;
+  });
+
+  // Tri
+  const s = State.matieresSort;
+  if (s && s.key) {
+    rows.sort((a, b) => _matiereCompare(a, b, s.key, s.dir));
+  }
+  _updateSortIndicators();
+
+  const tbody = $('#matieresTable tbody');
+  if (rows.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" class="empty">Aucune matière. Cliquez sur "+ Nouvelle matière" pour commencer.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = rows.map(m => `
+    <tr class="${m.sous_seuil ? 'alerte' : ''}">
+      <td><strong>${esc(m.nom)}</strong>${m.notes ? '<div class="muted" style="font-size:11px;margin-top:2px">' + esc(m.notes) + '</div>' : ''}</td>
+      <td>${m.categorie ? '<span class="chip">' + esc(m.categorie) + '</span>' : '<span class="muted">—</span>'}</td>
+      <td>${esc(m.unit || 'kg')}</td>
+      <td class="num">${fmtKgMatiere(m.stock_courant_kg)} ${esc(m.unit || 'kg')} ${m.sous_seuil ? '<span class="chip danger">⚠</span>' : ''}</td>
+      <td class="num">${fmtKgMatiere(m.seuil_min_kg)} ${esc(m.unit || 'kg')}</td>
+      <td>${esc(m.fournisseur || '')}${m.url ? ' <a class="mat-link" href="' + esc(m.url) + '" target="_blank" rel="noopener" title="Ouvrir la fiche fournisseur" aria-label="Ouvrir la fiche fournisseur">🔗</a>' : ''}</td>
+      <td>
+        <div class="actions">
+          <button class="ghost" onclick="editMatiere('${m.id}')">Éditer</button>
+          <button class="ghost" onclick="openAdjustStock('${m.id}')">Ajuster</button>
+          <button class="ghost" onclick="confirmDeleteMatiere('${m.id}')" title="Supprimer">🗑</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function matiereForm(data, achats) {
+  data = data || {};
+  achats = Array.isArray(achats) ? achats : [];
+  const cats = State.categoriesMatieres.slice();
+  const fours = State.fournisseurs.slice();
+  const isEdit = !!data.id;
+
+  let stockSeuilPrixRow;
+  if (isEdit) {
+    stockSeuilPrixRow = `<div class="form-row">
+      <label>Seuil minimum (kg)
+        <input type="number" id="mSeuil" step="0.001" min="0" value="${data.seuil_min_kg != null ? data.seuil_min_kg : 0}">
+      </label>
+    </div>`;
+  } else {
+    stockSeuilPrixRow = `<div class="form-row">
+      <label>Stock initial (kg)
+        <input type="number" id="mStock" step="0.001" min="0" value="${data.stock_initial_kg != null ? data.stock_initial_kg : 0}">
+      </label>
+      <label>Seuil minimum (kg)
+        <input type="number" id="mSeuil" step="0.001" min="0" value="${data.seuil_min_kg != null ? data.seuil_min_kg : 0}">
+      </label>
+      <label>Prix d'achat (€/kg)
+        <input type="number" id="mPrix" step="0.01" min="0" value="${data.prix_eur_kg != null ? data.prix_eur_kg : ''}">
+      </label>
+    </div>`;
+  }
+
+  let fournRow = '';
+  if (!isEdit) {
+    fournRow = `<label class="block">Fournisseur principal
+      <input type="text" id="mFourn" value="${esc(data.fournisseur || '')}" list="fournList" placeholder="Nom du fournisseur…">
+      <datalist id="fournList">${fours.map(f => '<option value="' + esc(f) + '">').join('')}</datalist>
+    </label>`;
+  }
+
+  let achatsBlock = '';
+  if (isEdit) {
+    achatsBlock = renderMatiereAchatsBlock(achats, data.unit);
+  }
+
+  return `
+    <div class="form-row">
+      <label class="required">Nom<input type="text" id="mNom" value="${esc(data.nom || '')}" required></label>
+      <label>Catégorie
+        <input type="text" id="mCategorie" value="${esc(data.categorie || '')}" list="catList" placeholder="terre, engobe, oxyde…">
+        <datalist id="catList">${cats.map(c => '<option value="' + esc(c) + '">').join('')}</datalist>
+      </label>
+      <label>Unité
+        <select id="mUnit">
+          <option value="kg">kg</option>
+          <option value="ml">ml</option>
+        </select>
+      </label>
+    </div>
+    ${stockSeuilPrixRow}
+    ${fournRow}
+    <label class="block">URL (fiche produit, fournisseur…)
+      <input type="url" id="mUrl" value="${esc(data.url || '')}" placeholder="https://…">
+    </label>
+    <label class="block">Notes / référence fournisseur
+      <textarea id="mNotes" rows="2">${esc(data.notes || '')}</textarea>
+    </label>
+    ${achatsBlock}
+  `;
+}
+
+function renderMatiereAchatsBlock(achats, unit) {
+  const u = unit === 'ml' ? 'ml' : 'kg';
+  if (!achats || achats.length === 0) {
+    return '<div class="muted" style="margin-top:16px"><strong>Achats :</strong> aucun achat enregistré pour cette matière.</div>';
+  }
+  const rows = achats.map(a => {
+    let statutChip;
+    if (a.statut === 'epuise') statutChip = '<span class="chip">épuisé</span>';
+    else if (a.statut === 'partiel') statutChip = '<span class="chip warn">partiel</span>';
+    else statutChip = '<span class="chip ok">complet</span>';
+
+    let factureCell;
+    if (a.facture_url) {
+      factureCell = '<a href="' + esc(a.facture_url) + '" target="_blank" rel="noopener">' + esc(a.facture_nom || 'Voir') + '</a>';
+    } else {
+      factureCell = '<span class="muted">—</span>';
+    }
+
+    return `<tr>
+      <td style="white-space:nowrap">${fmtDateShort(a.date)}</td>
+      <td class="num" style="white-space:nowrap">${fmtKg(a.quantite_kg)} ${esc(u)}</td>
+      <td class="num" style="white-space:nowrap">${fmtKg(a.quantite_restante_kg)} ${esc(u)} ${statutChip}</td>
+      <td class="num" style="white-space:nowrap">${fmtEur(a.prix_total_eur)}</td>
+      <td class="num" style="white-space:nowrap">${fmtEur(a.prix_eur_kg)}</td>
+      <td style="word-break:break-word">${esc(a.fournisseur || '—')}</td>
+      <td style="word-break:break-word">${factureCell}</td>
+      <td class="muted" style="word-break:break-word">${esc(a.notes || '')}</td>
+    </tr>`;
+  }).join('');
+
+  return `<div style="margin-top:16px">
+    <h4 style="margin:0 0 8px 0">Achats (${achats.length})</h4>
+    <div style="max-height:300px;overflow-y:auto;overflow-x:hidden;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)">
+      <table style="font-size:12px;table-layout:fixed;width:100%">
+        <colgroup>
+          <col style="width:90px">
+          <col style="width:80px">
+          <col style="width:130px">
+          <col style="width:80px">
+          <col style="width:80px">
+          <col style="width:140px">
+          <col style="width:110px">
+          <col>
+        </colgroup>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th class="num">Quantité</th>
+            <th class="num">Restant</th>
+            <th class="num">Prix total</th>
+            <th class="num">Prix/unité</th>
+            <th>Fournisseur</th>
+            <th>Facture</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function newMatiere() {
+  openModal('Nouvelle matière', matiereForm(), [
+    { label: 'Annuler', onClick: closeModal },
+    { label: 'Créer', kind: 'primary', onClick: () => saveMatiere(null) }
+  ]);
+}
+
+async function editMatiere(id) {
+  const m = State.matieres.find(x => x.id === id);
+  if (!m) return;
+  let matAchats = [];
+  try {
+    const allAchats = await withLoading(call('listAchats'));
+    matAchats = (Array.isArray(allAchats) ? allAchats : []).filter(a => a.matiere_id === id);
+  } catch (e) {
+    // Affichage du modal sans achats si erreur
+  }
+  openModal('Modifier : ' + m.nom, matiereForm(m, matAchats), [
+    { label: 'Annuler', onClick: closeModal },
+    { label: 'Enregistrer', kind: 'primary', onClick: () => saveMatiere(id) }
+  ]);
+  const modalEl = document.querySelector('#modalBackdrop .modal');
+  if (modalEl) modalEl.style.maxWidth = '1100px';
+  const sel = document.getElementById('mUnit');
+  if (sel && m.unit) sel.value = m.unit;
+}
+
+async function saveMatiere(id) {
+  const unitEl = $('#mUnit');
+  const stockEl = $('#mStock');
+  const prixEl = $('#mPrix');
+  const fournEl = $('#mFourn');
+  // En mode édition, les champs Stock initial / Prix / Fournisseur sont masqués
+  // → on préserve la valeur existante via State.matieres pour ne pas écraser à 0
+  const existing = id ? State.matieres.find(x => x.id === id) : null;
+  const data = {
+    id: id,
+    nom: $('#mNom').value.trim(),
+    categorie: $('#mCategorie').value.trim(),
+    unit: (unitEl && unitEl.value) || 'kg',
+    stock_initial_kg: stockEl ? (parseFloat(stockEl.value) || 0) : (existing ? Number(existing.stock_initial_kg) || 0 : 0),
+    seuil_min_kg: parseFloat($('#mSeuil').value) || 0,
+    prix_eur_kg: prixEl ? (parseFloat(prixEl.value) || 0) : (existing ? Number(existing.prix_eur_kg) || 0 : 0),
+    fournisseur: fournEl ? fournEl.value.trim() : (existing ? String(existing.fournisseur || '') : ''),
+    url: $('#mUrl').value.trim(),
+    notes: $('#mNotes').value.trim()
+  };
+  if (!data.nom) { toast('Le nom est obligatoire', 'err'); return; }
+  try {
+    await withLoading(call('upsertMatiere', data));
+    closeModal();
+    toast(id ? 'Matière modifiée' : 'Matière créée', 'ok');
+    // Enrichit immédiatement les listes d'autocomplétion avec les valeurs
+    // saisies (évite un aller-retour serveur pour le prochain dropdown).
+    const addedCat = _addUniqueValue(State.categoriesMatieres, data.categorie);
+    const addedFour = _addUniqueValue(State.fournisseurs, data.fournisseur);
+    if (addedCat) _renderMatieresFilters();
+    if (addedFour) renderAchatFournDatalist();
+    // Invalidation ciblée : recettes et achats dénormalisent nom_matiere et
+    // categorie_matiere — ne les invalider que si ces champs changent.
+    const nomChanged = !existing || (existing.nom || '') !== data.nom;
+    const catChanged = !existing || (existing.categorie || '') !== data.categorie;
+    const keys = ['matieres', 'dashboard'];
+    if (nomChanged || catChanged) keys.push('recettes', 'achats', 'produire');
+    _invalidate(keys);
+    await loadMatieres(true);
+  } catch (e) {
+    toast((e && e.message) || 'Erreur', 'err');
+  }
+}
+
+function confirmDeleteMatiere(id) {
+  const m = State.matieres.find(x => x.id === id);
+  if (!m) return;
+  openModal('Supprimer cette matière ?',
+    `<p>La matière <strong>${esc(m.nom)}</strong> sera désactivée. L'historique est conservé.</p>`,
+    [
+      { label: 'Annuler', onClick: closeModal },
+      { label: 'Supprimer', kind: 'danger', onClick: async () => {
+        try {
+          await withLoading(call('deleteMatiere', id));
+          closeModal(); toast('Matière supprimée', 'ok');
+          _invalidate(['matieres', 'recettes', 'dashboard', 'produire', 'achats']);
+          await loadMatieres(true);
+        } catch (e) { toast((e && e.message) || 'Erreur', 'err'); }
+      }}
+    ]);
+}
+
+function openAdjustStock(id) {
+  const m = State.matieres.find(x => x.id === id);
+  if (!m) return;
+  const prixRef = Number(m.prix_eur_kg) || 0;
+  openModal('Ajuster le stock : ' + m.nom, `
+    <p class="muted">Stock courant : <strong>${fmtKg(m.stock_courant_kg)} kg</strong></p>
+    <div class="form-row">
+      <label class="required">Type d'ajustement
+        <select id="ajType" onchange="_onAjTypeChange()">
+          <option value="+">Ajouter au stock (+)</option>
+          <option value="-">Retirer du stock (−)</option>
+          <option value="=">Forcer à une valeur (=)</option>
+        </select>
+      </label>
+      <label class="required">Quantité (kg)
+        <input type="number" id="ajQte" step="0.001" min="0" value="0">
+      </label>
+    </div>
+    <div id="ajCoutBlock" class="form-row">
+      <label class="required">Coût unitaire (€/unité)
+        <input type="number" id="ajCout" step="0.01" min="0" value="${prixRef}">
+        <div class="muted" style="font-size:11px;margin-top:2px">Requis pour valoriser le stock ajouté. Par défaut : prix de référence de la fiche matière.</div>
+      </label>
+    </div>
+    <div id="ajFifoInfo" class="muted" style="font-size:12px;margin-top:4px;display:none">
+      ℹ Le retrait sera imputé FIFO sur les lots les plus anciens.
+    </div>
+    <label class="block required">Motif
+      <input type="text" id="ajMotif" placeholder="inventaire, casse, perte, correction…">
+    </label>
+  `, [
+    { label: 'Annuler', onClick: closeModal },
+    { label: 'Valider', kind: 'primary', onClick: async () => {
+      const type = $('#ajType').value;
+      const qte = parseFloat($('#ajQte').value) || 0;
+      const motif = $('#ajMotif').value.trim();
+      if (!motif) { toast('Le motif est obligatoire', 'err'); return; }
+      if (qte <= 0) { toast('La quantité doit être positive', 'err'); return; }
+      let delta = 0;
+      if (type === '+') delta = qte;
+      else if (type === '-') delta = -qte;
+      else delta = qte - m.stock_courant_kg;
+      if (delta === 0) { toast('Aucun changement à appliquer', 'warn'); return; }
+
+      let cout = null;
+      if (delta > 0) {
+        cout = parseFloat($('#ajCout').value);
+        if (!isFinite(cout) || cout < 0) {
+          toast('Coût unitaire invalide', 'err');
+          return;
+        }
+      }
+
+      try {
+        await withLoading(call('ajusterStock', id, delta, motif, cout));
+        closeModal(); toast('Stock ajusté', 'ok');
+        _invalidate(['matieres', 'dashboard', 'achats']);
+        await loadMatieres(true);
+      } catch (e) { toast((e && e.message) || 'Erreur', 'err'); }
+    }}
+  ]);
+  _onAjTypeChange();  // état initial
+}
+
+
+
+
+/**
+ * Montre/cache les blocs conditionnels de la modal d'ajustement selon le
+ * type choisi : coût unitaire requis pour les ajouts, info FIFO pour les
+ * retraits.
+ */
+function _onAjTypeChange() {
+  const sel = $('#ajType');
+  if (!sel) return;
+  const coutBlock = $('#ajCoutBlock');
+  const fifoInfo = $('#ajFifoInfo');
+  const isAdd = sel.value === '+';
+  const isRemove = sel.value === '-';
+  if (coutBlock) coutBlock.style.display = isAdd ? '' : 'none';
+  if (fifoInfo) fifoInfo.style.display = isRemove ? '' : 'none';
+}
+
+/* ==================================================================
+   RECETTES
+   ================================================================== */
+async function loadRecettes(force) {
+  if (!force && State.loaded.recettes) {
+    _renderRecettesFilters();
+    renderRecettes();
+    return;
+  }
+  const needsMatieres = !State.loaded.matieres;
+  const calls = [call('listRecettes'), call('listTypesRecettes')];
+  if (needsMatieres) calls.push(call('listMatieres'));
+  const results = await withLoading(Promise.all(calls));
+  State.recettes = Array.isArray(results[0]) ? results[0] : [];
+  State.typesRecettes = Array.isArray(results[1]) ? results[1] : [];
+  if (needsMatieres) {
+    State.matieres = Array.isArray(results[2]) ? results[2] : [];
+    State.loaded.matieres = true;
+  }
+  State.loaded.recettes = true;
+  _renderRecettesFilters();
+  renderRecettes();
+}
+
+function _renderRecettesFilters() {
+  const select = $('#filterTypeRecette');
+  const current = select.value;
+  select.innerHTML = '<option value="">Tous types</option>' +
+    State.typesRecettes.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+  select.value = current;
+}
+
+function renderRecettes() {
+  const search = ($('#searchRecette').value || '').toLowerCase();
+  const type = $('#filterTypeRecette').value;
+  const list = Array.isArray(State.recettes) ? State.recettes : [];
+  const rows = list.filter(r => {
+    if (search) {
+      const inName = (r.nom || '').toLowerCase().includes(search);
+      const inNotes = (r.notes || '').toLowerCase().includes(search);
+      const inIngs = (r.ingredients || []).some(i =>
+        (i.nom_matiere || '').toLowerCase().includes(search));
+      if (!inName && !inNotes && !inIngs) return false;
+    }
+    if (type && r.type !== type) return false;
+    return true;
+  });
+  const container = $('#recettesList');
+  if (rows.length === 0) {
+    container.innerHTML = '<div class="empty">Aucune recette. Cliquez sur "+ Nouvelle recette" pour commencer.</div>';
+    return;
+  }
+  container.innerHTML = rows.map(r => {
+    const total = r.total_g_base || 0;
+    const ings = r.ingredients || [];
+    const baseOk = Math.abs(total - 1000) < 0.5;
+    const ingsTable = ings.length === 0
+      ? '<div class="muted" style="padding:8px 0;font-style:italic">Aucun ingrédient saisi.</div>'
+      : `<table class="recipe-ings">
+          <thead><tr>
+            <th>Matière</th>
+            <th class="num">g / 1000 g</th>
+            <th class="num">%</th>
+          </tr></thead>
+          <tbody>
+            ${ings.map(i => {
+              const pct = total > 0 ? (i.quantite_g_pour_1000g / total * 100) : 0;
+              return `<tr>
+                <td>${esc(i.nom_matiere)}${i.categorie_matiere ? ' <span class="chip-mini">' + esc(i.categorie_matiere) + '</span>' : ''}</td>
+                <td class="num">${fmtG(i.quantite_g_pour_1000g)}</td>
+                <td class="num">${fmtNum(pct, 1)} %</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+          <tfoot><tr>
+            <td><strong>Total</strong></td>
+            <td class="num ${baseOk ? 'ok' : 'warn'}"><strong>${fmtG(total)}</strong></td>
+            <td class="num"><strong>${total > 0 ? '100,0 %' : '—'}</strong></td>
+          </tr></tfoot>
+        </table>`;
+
+    const img = r.image_url ? `<div class="recipe-img"><img src="${esc(r.image_url)}" alt="" loading="lazy"></div>` : '';
+    return `
+      <div class="recipe-card">
+        ${img}
+        <div class="recipe-head">
+          <div class="name">${esc(r.nom)}</div>
+          <div class="meta">
+            ${r.type ? '<span class="chip">' + esc(r.type) + '</span>' : ''}
+            ${r.temperature_cuisson ? '<span class="chip warn">🔥 ' + esc(r.temperature_cuisson) + '</span>' : ''}
+            <span class="muted">${r.nb_ingredients} ingrédient(s)</span>
+          </div>
+        </div>
+        ${!baseOk && ings.length > 0
+          ? ('<div class="warn-base">⚠ Base ' + fmtG(total) + ' g (attendu 1000 g — production calculée au prorata, les % ci-dessous sont relatifs à votre base)</div>')
+          : ''}
+        ${ingsTable}
+        ${r.notes ? '<div class="notes">' + esc(r.notes) + '</div>' : ''}
+        <div class="card-actions">
+          <button class="ghost" onclick="editRecette('${r.id}')">Éditer</button>
+          <button class="ghost" onclick="prefillProduire('${r.id}')">Produire…</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+async function prefillProduire(id) {
+  await activateTab('produire');
+  setTimeout(() => {
+    const r = State.recettes.find(x => x.id === id);
+    if (r) _recetteComboboxSelect(r.id, r.nom);
+  }, 100);
+}
+
+function recetteForm(data, matieres) {
+  data = data || { ingredients: [] };
+  const types = State.typesRecettes.slice();
+  const matOptions = matieres.map(m =>
+    `<option value="${esc(m.id)}">${esc(m.nom)}${m.categorie ? ' (' + esc(m.categorie) + ')' : ''}</option>`
+  ).join('');
+
+  const ingsHTML = (data.ingredients || []).map(ing => ingredientRowHTML(matOptions, ing)).join('');
+  const hasImg = !!data.image_url;
+
+  return `
+    <div class="form-row">
+      <label class="required">Nom<input type="text" id="rNom" value="${esc(data.nom || '')}" required></label>
+      <label>Type
+        <input type="text" id="rType" value="${esc(data.type || '')}" list="typeList" placeholder="émail, terre, engobe…">
+        <datalist id="typeList">${types.map(t => '<option value="' + esc(t) + '">').join('')}</datalist>
+      </label>
+      <label>Température de cuisson
+        <input type="text" id="rTemp" value="${esc(data.temperature_cuisson || '')}" placeholder="ex: 1260°C, cône 6">
+      </label>
+    </div>
+    <label class="block">Notes / procédé
+      <textarea id="rNotes" rows="3">${esc(data.notes || '')}</textarea>
+    </label>
+
+    <div class="image-block">
+      <div class="image-preview" id="rImagePreview">
+        ${hasImg
+          ? `<img src="${esc(data.image_url)}" alt=""><input type="hidden" id="rImageUrl" value="${esc(data.image_url)}">`
+          : `<div class="image-placeholder">Aucune image</div><input type="hidden" id="rImageUrl" value="">`}
+      </div>
+      <div class="image-controls">
+        <label class="ghost-file">
+          <input type="file" id="rImageFile" accept="image/*" style="display:none" onchange="handleRecetteImageUpload(this)">
+          <span class="btn ghost">📷 ${hasImg ? 'Changer l\u2019image' : 'Ajouter une image'}</span>
+        </label>
+        ${hasImg ? '<button type="button" class="btn ghost" onclick="clearRecetteImage()">Retirer</button>' : ''}
+        <span class="muted" id="rImageStatus" style="font-size:12px"></span>
+      </div>
+    </div>
+
+    <h4 style="margin:16px 0 8px">Ingrédients (grammes pour 1000 g de recette) <span class="required-mark">*</span></h4>
+    <div id="ingList">${ingsHTML}</div>
+    <button type="button" class="ghost" onclick="addIngredientRow()" style="margin-top:6px">+ Ajouter un ingrédient</button>
+    <div id="ingTotal" class="ing-total"></div>
+  `;
+}
+
+/**
+ * Redimensionne et compresse l'image côté navigateur, puis la stocke
+ * directement comme data URL dans l'input caché #rImageUrl.
+ * Aucun appel serveur, aucun Drive, aucun problème de CORS.
+ *
+ * Cibles : largeur/hauteur max 500 px, JPEG avec qualité adaptative pour
+ * rester sous ~47 000 caractères (limite cellule Sheets = 50 000).
+ */
+function handleRecetteImageUpload(inputEl) {
+  const file = inputEl.files && inputEl.files[0];
+  if (!file) return;
+  const status = $('#rImageStatus');
+  if (status) status.textContent = 'Traitement…';
+
+  if (!/^image\//.test(file.type)) {
+    if (status) status.textContent = '';
+    toast('Ce fichier n\u2019est pas une image', 'err');
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const MAX_CHARS = 47000;
+        const MAX_DIM = 500;
+        let w = img.width, h = img.height;
+        if (w > h && w > MAX_DIM) { h = Math.round(h * MAX_DIM / w); w = MAX_DIM; }
+        else if (h >= w && h > MAX_DIM) { w = Math.round(w * MAX_DIM / h); h = MAX_DIM; }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+
+        // Descend la qualité jusqu'à rester sous la limite cellule
+        let quality = 0.78;
+        let dataUrl = canvas.toDataURL('image/jpeg', quality);
+        while (dataUrl.length > MAX_CHARS && quality > 0.3) {
+          quality -= 0.08;
+          dataUrl = canvas.toDataURL('image/jpeg', quality);
+        }
+        // Si toujours trop gros, on réduit encore les dimensions
+        let guard = 0;
+        while (dataUrl.length > MAX_CHARS && (canvas.width > 200 || canvas.height > 200) && guard < 8) {
+          canvas.width = Math.round(canvas.width * 0.85);
+          canvas.height = Math.round(canvas.height * 0.85);
+          const c2 = canvas.getContext('2d');
+          c2.fillStyle = '#ffffff';
+          c2.fillRect(0, 0, canvas.width, canvas.height);
+          c2.drawImage(img, 0, 0, canvas.width, canvas.height);
+          dataUrl = canvas.toDataURL('image/jpeg', quality);
+          guard++;
+        }
+        if (dataUrl.length > MAX_CHARS) {
+          throw new Error('Image trop grande après compression. Essayez une image plus petite.');
+        }
+
+        $('#rImagePreview').innerHTML =
+          `<img src="${dataUrl}" alt=""><input type="hidden" id="rImageUrl" value="">`;
+        $('#rImageUrl').value = dataUrl;
+        if (status) {
+          const kb = Math.round(dataUrl.length * 0.75 / 1024);
+          status.textContent = '✓ Image ajoutée (~' + kb + ' Ko)';
+        }
+        toast('Image ajoutée', 'ok');
+      } catch (err) {
+        if (status) status.textContent = '';
+        toast((err && err.message) || 'Échec du traitement de l\u2019image', 'err');
+      }
+    };
+    img.onerror = () => {
+      if (status) status.textContent = '';
+      toast('Image illisible', 'err');
+    };
+    img.src = ev.target.result;
+  };
+  reader.onerror = () => {
+    if (status) status.textContent = '';
+    toast('Lecture du fichier impossible', 'err');
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearRecetteImage() {
+  const hidden = $('#rImageUrl');
+  if (hidden) hidden.value = '';
+  $('#rImagePreview').innerHTML =
+    '<div class="image-placeholder">Aucune image</div><input type="hidden" id="rImageUrl" value="">';
+  const status = $('#rImageStatus');
+  if (status) status.textContent = '';
+}
+
+function ingredientRowHTML(matOptions, ing) {
+  ing = ing || {};
+  return `
+    <div class="ing-row">
+      <select class="ing-mat" onchange="updateIngTotal()">
+        <option value="">— Choisir une matière —</option>
+        ${matOptions.split('</option>').map(opt => {
+          const m = opt.match(/value="([^"]+)"/);
+          if (!m) return '';
+          const selected = m[1] === ing.matiere_id ? ' selected' : '';
+          return opt.replace('<option value="' + m[1] + '"', '<option value="' + m[1] + '"' + selected) + '</option>';
+        }).join('')}
+      </select>
+      <input type="number" class="ing-qte" step="0.01" min="0"
+             value="${ing.quantite_g_pour_1000g != null ? ing.quantite_g_pour_1000g : ''}"
+             placeholder="g pour 1000 g" oninput="updateIngTotal()">
+      <button type="button" class="icon-btn" onclick="this.closest('.ing-row').remove();updateIngTotal()" title="Supprimer">🗑</button>
+    </div>`;
+}
+
+function addIngredientRow() {
+  const matOptions = State.matieres.map(m =>
+    `<option value="${esc(m.id)}">${esc(m.nom)}${m.categorie ? ' (' + esc(m.categorie) + ')' : ''}</option>`
+  ).join('');
+  const div = document.createElement('div');
+  div.innerHTML = ingredientRowHTML(matOptions, {});
+  $('#ingList').appendChild(div.firstElementChild);
+  updateIngTotal();
+}
+
+function updateIngTotal() {
+  const total = $$('#ingList .ing-qte').reduce((s, inp) => s + (parseFloat(inp.value) || 0), 0);
+  const el = $('#ingTotal');
+  if (!el) return;
+  const diff = total - 1000;
+  let cls = 'ing-total';
+  let msg = '';
+  if (total === 0) {
+    msg = 'Total : 0 g — ajoutez des ingrédients';
+  } else if (Math.abs(diff) < 0.5) {
+    cls += ' ok';
+    msg = '✓ Total : ' + fmtG(total) + ' g pour 1000 g de recette';
+  } else {
+    cls += ' warn';
+    msg = '⚠ Total : ' + fmtG(total) + ' g (écart ' + (diff > 0 ? '+' : '') + fmtG(diff) + ' g par rapport à 1000 g)';
+  }
+  el.className = cls;
+  el.innerHTML = msg;
+}
+
+async function newRecette() {
+  if (State.matieres.length === 0) {
+    toast('Créez d\'abord au moins une matière première', 'warn');
+    return;
+  }
+  openModal('Nouvelle recette', recetteForm(null, State.matieres), [
+    { label: 'Annuler', onClick: closeModal },
+    { label: 'Créer', kind: 'primary', onClick: () => saveRecette(null) }
+  ]);
+  setTimeout(updateIngTotal, 0);
+}
+
+async function editRecette(id) {
+  const recette = await withLoading(call('getRecette', id));
+  openModal('Modifier : ' + recette.nom, recetteForm(recette, State.matieres), [
+    { label: 'Annuler', onClick: closeModal },
+    { label: 'Supprimer', kind: 'danger', onClick: () => confirmDeleteRecette(id, recette.nom) },
+    { label: 'Enregistrer', kind: 'primary', onClick: () => saveRecette(id) }
+  ]);
+  setTimeout(updateIngTotal, 0);
+}
+
+async function saveRecette(id) {
+  const data = {
+    id: id,
+    nom: $('#rNom').value.trim(),
+    type: $('#rType').value.trim(),
+    temperature_cuisson: $('#rTemp').value.trim(),
+    notes: $('#rNotes').value.trim(),
+    image_url: ($('#rImageUrl') && $('#rImageUrl').value) || '',
+    ingredients: $$('#ingList .ing-row').map(row => ({
+      matiere_id: $('.ing-mat', row).value,
+      quantite_g_pour_1000g: parseFloat($('.ing-qte', row).value) || 0
+    })).filter(i => i.matiere_id && i.quantite_g_pour_1000g > 0)
+  };
+  if (!data.nom) { toast('Le nom est obligatoire', 'err'); return; }
+  if (data.ingredients.length === 0) { toast('Ajoutez au moins un ingrédient', 'err'); return; }
+  try {
+    await withLoading(call('upsertRecette', data));
+    closeModal();
+    toast(id ? 'Recette modifiée' : 'Recette créée', 'ok');
+    _invalidate(['recettes', 'dashboard', 'produire']);
+    await loadRecettes(true);
+  } catch (e) { toast((e && e.message) || 'Erreur', 'err'); }
+}
+
+function confirmDeleteRecette(id, nom) {
+  openModal('Supprimer cette recette ?',
+    `<p>La recette <strong>${esc(nom)}</strong> sera supprimée. L'historique des productions est conservé.</p>`,
+    [
+      { label: 'Annuler', onClick: closeModal },
+      { label: 'Supprimer', kind: 'danger', onClick: async () => {
+        try {
+          await withLoading(call('deleteRecette', id));
+          closeModal(); toast('Recette supprimée', 'ok');
+          _invalidate(['recettes', 'dashboard', 'produire']);
+          await loadRecettes(true);
+        } catch (e) { toast((e && e.message) || 'Erreur', 'err'); }
+      }}
+    ]);
+}
+
+/* ==================================================================
+   PRODUIRE
+   ================================================================== */
+async function loadProduireTab(force) {
+  if (force || !State.loaded.recettes) {
+    const recettes = await withLoading(call('listRecettes'));
+    State.recettes = Array.isArray(recettes) ? recettes : [];
+    State.loaded.recettes = true;
+  }
+  if (force || !State.loaded.matieres) {
+    const matieres = await withLoading(call('listMatieres'));
+    State.matieres = Array.isArray(matieres) ? matieres : [];
+    State.loaded.matieres = true;
+  }
+  // Si la recette précédemment sélectionnée n'existe plus, on reset le combobox.
+  const currentId = $('#prodRecette').value;
+  if (currentId && !State.recettes.find(r => r.id === currentId)) {
+    $('#prodRecette').value = '';
+    $('#prodRecetteSearch').value = '';
+  }
+  const cacheReady = State.loaded.produire && Array.isArray(State.productions);
+  State.loaded.produire = true;
+  await loadProductionsTable({ useCache: cacheReady && !force });
+}
+
+/* ---------- Combobox de sélection recette (onglet Produire) ----------
+   Le contrat externe est conservé : $('#prodRecette').value renvoie l'id.
+   Le visible $('#prodRecetteSearch') sert au filtre. La sélection passe
+   forcément par un item de la liste (clic ou Entrée) pour éviter toute
+   ambiguïté nom → id. */
+function _recetteComboboxFilter(query) {
+  const q = (query || '').toLowerCase().trim();
+  if (!q) return State.recettes.slice();
+  return State.recettes.filter(r => {
+    const nom = (r.nom || '').toLowerCase();
+    const type = (r.type || '').toLowerCase();
+    return nom.includes(q) || type.includes(q);
+  });
+}
+
+function _recetteComboboxRender(results, highlightedIdx) {
+  const list = $('#prodRecetteList');
+  if (!list) return;
+  if (results.length === 0) {
+    list.innerHTML = '<li class="combobox-empty">Aucune recette trouvée</li>';
+    return;
+  }
+  list.innerHTML = results.map((r, i) => `
+    <li role="option" data-id="${esc(r.id)}" data-nom="${esc(r.nom)}"
+        class="combobox-item${i === highlightedIdx ? ' highlighted' : ''}">
+      <span class="combobox-item-name">${esc(r.nom)}</span>
+      ${r.type ? `<span class="combobox-item-type">${esc(r.type)}</span>` : ''}
+    </li>
+  `).join('');
+}
+
+function _recetteComboboxOpen() {
+  const list = $('#prodRecetteList');
+  const search = $('#prodRecetteSearch');
+  if (!list || !search) return;
+  list.hidden = false;
+  search.setAttribute('aria-expanded', 'true');
+}
+
+function _recetteComboboxClose() {
+  const list = $('#prodRecetteList');
+  const search = $('#prodRecetteSearch');
+  if (!list || !search) return;
+  list.hidden = true;
+  search.setAttribute('aria-expanded', 'false');
+  State.prodRecetteHighlight = -1;
+}
+
+function _recetteComboboxSelect(id, nom) {
+  $('#prodRecette').value = id;
+  $('#prodRecetteSearch').value = nom;
+  _recetteComboboxClose();
+}
+
+function _initRecetteCombobox() {
+  const search = $('#prodRecetteSearch');
+  const list = $('#prodRecetteList');
+  const wrapper = $('#prodRecetteCombobox');
+  if (!search || !list || !wrapper) return;
+
+  State.prodRecetteHighlight = -1;
+
+  search.addEventListener('input', () => {
+    // Toute édition invalide la sélection précédente : l'utilisateur doit
+    // re-choisir explicitement un item de la liste.
+    $('#prodRecette').value = '';
+    State.prodRecetteHighlight = -1;
+    _recetteComboboxRender(_recetteComboboxFilter(search.value), -1);
+    _recetteComboboxOpen();
+  });
+
+  search.addEventListener('focus', () => {
+    _recetteComboboxRender(_recetteComboboxFilter(search.value), State.prodRecetteHighlight);
+    _recetteComboboxOpen();
+  });
+
+  search.addEventListener('keydown', e => {
+    const results = _recetteComboboxFilter(search.value);
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      State.prodRecetteHighlight = Math.min(State.prodRecetteHighlight + 1, results.length - 1);
+      _recetteComboboxRender(results, State.prodRecetteHighlight);
+      _recetteComboboxOpen();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      State.prodRecetteHighlight = Math.max(State.prodRecetteHighlight - 1, 0);
+      _recetteComboboxRender(results, State.prodRecetteHighlight);
+    } else if (e.key === 'Enter') {
+      if (State.prodRecetteHighlight >= 0 && results[State.prodRecetteHighlight]) {
+        e.preventDefault();
+        const r = results[State.prodRecetteHighlight];
+        _recetteComboboxSelect(r.id, r.nom);
+      }
+    } else if (e.key === 'Escape') {
+      e.stopPropagation();
+      _recetteComboboxClose();
+    }
+  });
+
+  list.addEventListener('click', e => {
+    const item = e.target.closest('.combobox-item');
+    if (!item) return;
+    _recetteComboboxSelect(item.dataset.id, item.dataset.nom);
+  });
+
+  // Click extérieur ferme la liste sans invalider la sélection.
+  document.addEventListener('click', e => {
+    if (!wrapper.contains(e.target)) _recetteComboboxClose();
+  });
+}
+
+async function simulerProduction() {
+  const id = $('#prodRecette').value;
+  const poids = parseFloat($('#prodPoids').value);
+  if (!id) { toast('Sélectionnez une recette', 'err'); return; }
+  if (!poids || poids <= 0) { toast('Entrez un poids valide', 'err'); return; }
+  try {
+    const sim = await withLoading(call('simulerProduction', id, poids));
+    renderSimulation(sim);
+  } catch (e) { toast((e && e.message) || 'Erreur', 'err'); }
+}
+
+function renderSimulation(sim) {
+  // Le signal de déficit est porté par les lignes `.alerte` du tableau et par
+  // la deficit-gate au moment de valider. Pas de bandeau d'alerte séparé : la
+  // double signalisation diluait l'attention au lieu de la concentrer.
+  const container = $('#prodResult');
+  container.innerHTML = `
+    <div class="prod-summary">
+      <div class="stat"><div class="label">Recette</div><div class="value">${esc(sim.nom_recette)}</div></div>
+      <div class="stat"><div class="label">Poids demandé</div><div class="value">${fmtKg(sim.poids_total_kg)} kg</div></div>
+      <div class="stat"><div class="label">Ingrédients</div><div class="value">${sim.lignes.length}</div></div>
+      <div class="stat"><div class="label">Coût matières</div><div class="value">${fmtEur(sim.cout_total_eur)}</div></div>
+    </div>
+
+    <div class="prod-table-header">
+      <label class="prod-view-toggle">
+        <input type="checkbox" id="prodShowComptable"
+          onchange="document.getElementById('prodSimTable').classList.toggle('show-comptable', this.checked)">
+        Afficher les détails comptables
+      </label>
+    </div>
+
+    <div class="table-wrap">
+      <table id="prodSimTable">
+        <thead>
+          <tr>
+            <th>Matière</th>
+            <th class="num comptable">Pour 1000 g</th>
+            <th class="num peser">Quantité à peser</th>
+            <th class="num comptable">Stock avant</th>
+            <th class="num">Stock après</th>
+            <th class="num comptable">Coût</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${sim.lignes.map(l => {
+            const lots = Array.isArray(l.lots) ? l.lots : [];
+            const lotsRow = lots.length === 0
+              ? ''
+              : `<tr class="fifo-lots">
+                  <td colspan="6" style="background:var(--bg-alt);padding:6px 12px">
+                    <details>
+                      <summary style="cursor:pointer;font-size:12px;color:var(--muted)">
+                        Lots consommés (FIFO) — ${lots.length} lot${lots.length > 1 ? 's' : ''}${l.manque_kg > 1e-9 ? ' <span style="color:var(--danger)">+ déficit ' + fmtKg(l.manque_kg) + ' kg</span>' : ''}
+                      </summary>
+                      <table style="margin-top:6px;font-size:12px;width:100%">
+                        <thead>
+                          <tr style="color:var(--muted)">
+                            <th style="text-align:left">Lot (date)</th>
+                            <th style="text-align:left">Fournisseur</th>
+                            <th class="num">Quantité</th>
+                            <th class="num">Coût unitaire</th>
+                            <th class="num">Coût</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          ${lots.map(lot => `
+                            <tr>
+                              <td>${fmtDateShort(lot.date)}${lot.source === 'initial' ? ' <span class="chip">initial</span>' : (lot.source === 'ajustement' ? ' <span class="chip">ajust.</span>' : '')}</td>
+                              <td>${esc(lot.fournisseur || '—')}</td>
+                              <td class="num">${fmtKg(lot.quantite)} kg</td>
+                              <td class="num">${fmtEur(lot.cout_unitaire)}</td>
+                              <td class="num">${fmtEur(lot.cout)}</td>
+                            </tr>
+                          `).join('')}
+                        </tbody>
+                      </table>
+                    </details>
+                  </td>
+                </tr>`;
+            return `
+            <tr class="${l.insuffisant ? 'alerte' : ''}">
+              <td><strong>${esc(l.nom)}</strong>${l.categorie ? ' <span class="chip">' + esc(l.categorie) + '</span>' : ''}</td>
+              <td class="num comptable">${fmtG(l.quantite_g_pour_1000g)} g</td>
+              <td class="num peser"><strong>${fmtKg(l.consommation_kg)} kg</strong></td>
+              <td class="num comptable">${fmtKg(l.stock_avant_kg)} kg</td>
+              <td class="num">${fmtKg(l.stock_apres_kg)} kg ${l.insuffisant ? '<span class="chip danger">⚠</span>' : ''}</td>
+              <td class="num comptable">${fmtEur(l.cout_eur)}</td>
+            </tr>
+            ${lotsRow}
+          `;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h3>Valider cette production</h3>
+      <label class="block">Notes (lot, remarques…)
+        <textarea id="prodNotes" rows="2"></textarea>
+      </label>
+      ${sim.nb_alertes > 0
+        ? `<label class="deficit-gate">
+            <input type="checkbox" id="confirmDeficit"
+              onchange="document.getElementById('btnValiderProduction').disabled = !this.checked">
+            <span><strong>Je confirme produire malgré ${sim.nb_alertes} déficit${sim.nb_alertes > 1 ? 's' : ''} de stock.</strong>
+            Les stocks concernés passeront en négatif et devront être ajustés ensuite.</span>
+          </label>
+          <div class="row-flex" style="margin-top:12px">
+            <button id="btnValiderProduction" class="warn" disabled
+              onclick="validerProduction('${sim.recette_id}', ${sim.poids_total_kg})">
+              Valider la production malgré les alertes
+            </button>
+            <span class="muted">La validation déduit les matières du stock et enregistre la production.</span>
+          </div>`
+        : `<div class="row-flex" style="margin-top:10px">
+            <button id="btnValiderProduction" class="primary"
+              onclick="validerProduction('${sim.recette_id}', ${sim.poids_total_kg})">
+              Valider la production
+            </button>
+            <span class="muted">La validation déduit les matières du stock et enregistre la production.</span>
+          </div>`}
+    </div>
+  `;
+}
+
+async function validerProduction(recetteId, poids) {
+  const notes = ($('#prodNotes') && $('#prodNotes').value.trim()) || '';
+  return withSubmitLock($('#btnValiderProduction'), async () => {
+    try {
+      const res = await withLoading(call('validerProduction', recetteId, poids, notes));
+      toast('Production validée — coût ' + fmtEur(res.cout_total_eur), 'ok');
+      $('#prodResult').innerHTML = '';
+      _invalidate(['matieres', 'dashboard', 'historique']);
+      await loadProduireTab(true);
+      // Repère la nouvelle ligne dans l'historique, la fait défiler en vue
+      // et la fait clignoter brièvement. Sans ce feedback, on validait à
+      // l'aveugle (la card de simu disparaissait mais on ne voyait pas le
+      // résultat sans scroller).
+      _flashProductionRow(res.production_id);
+    } catch (e) { toast((e && e.message) || 'Erreur', 'err'); }
+  });
+}
+
+/* ==================================================================
+   ACHATS
+   ================================================================== */
+
+/**
+ * Met à jour le suffixe d'unité du label "Quantité" dans le formulaire
+ * d'achat principal, selon la matière sélectionnée.
+ * Vide si aucune matière n'est sélectionnée.
+ */
+function _updateAchatQteUnitLabel() {
+  const sel = $('#achatMatiere');
+  const span = $('#achatQteUnit');
+  if (!sel || !span) return;
+  const id = sel.value;
+  if (!id) { span.textContent = ''; return; }
+  const m = (State.matieres || []).find(x => x.id === id);
+  span.textContent = m && m.unit ? ' (' + m.unit + ')' : '';
+}
+
+async function loadAchatsTab(force) {
+  if (!force && State.loaded.achats && State.loaded.matieres) {
+    _renderAchatsTab();
+    return;
+  }
+  if (force || !State.loaded.matieres) {
+    const matieres = await withLoading(call('listMatieres'));
+    State.matieres = Array.isArray(matieres) ? matieres : [];
+    State.loaded.matieres = true;
+  }
+  const achats = await withLoading(call('listAchats'));
+  State.achats = Array.isArray(achats) ? achats : [];
+  State.loaded.achats = true;
+  _renderAchatsTab();
+}
+
+const MOIS_FR = [
+  'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
+  'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'
+];
+
+/**
+ * Extrait la clé "YYYY-MM" d'une date ISO (ou Date string) côté achat.
+ * Retourne '' si parsing impossible.
+ */
+function _achatMoisKey(dateIso) {
+  if (!dateIso) return '';
+  const d = new Date(dateIso);
+  if (isNaN(d.getTime())) return '';
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  return d.getFullYear() + '-' + m;
+}
+
+function _achatMoisLabel(key) {
+  const parts = key.split('-');
+  if (parts.length !== 2) return key;
+  const year = parts[0];
+  const monthIdx = parseInt(parts[1], 10) - 1;
+  if (monthIdx < 0 || monthIdx > 11) return key;
+  return MOIS_FR[monthIdx] + ' ' + year;
+}
+
+function _renderAchatsTab() {
+  // Reconstruit les options des filtres mois et fournisseur depuis les achats actuels.
+  const moisSel = $('#filterAchatMois');
+  const fournSel = $('#filterAchatFournisseur');
+  if (moisSel) {
+    const curMois = moisSel.value;
+    const moisSet = new Set();
+    (State.achats || []).forEach(a => {
+      const k = _achatMoisKey(a.date);
+      if (k) moisSet.add(k);
+    });
+    const moisList = Array.from(moisSet).sort().reverse(); // plus récent en premier
+    moisSel.innerHTML = '<option value="">Tous les mois</option>' +
+      moisList.map(k => `<option value="${esc(k)}">${esc(_achatMoisLabel(k))}</option>`).join('');
+    moisSel.value = moisList.indexOf(curMois) >= 0 ? curMois : '';
+  }
+  if (fournSel) {
+    const curFourn = fournSel.value;
+    const fournSet = new Set();
+    (State.achats || []).forEach(a => {
+      const f = (a.fournisseur || '').trim();
+      if (f) fournSet.add(f);
+    });
+    const fournList = Array.from(fournSet).sort((a, b) => a.localeCompare(b, 'fr'));
+    fournSel.innerHTML = '<option value="">Tous fournisseurs</option>' +
+      fournList.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join('');
+    fournSel.value = fournList.indexOf(curFourn) >= 0 ? curFourn : '';
+  }
+
+  _renderAchatsTable();
+}
+
+function _renderAchatsTable() {
+  const tbody = $('#achatsTable tbody');
+  const search = (($('#searchAchatMatiere') && $('#searchAchatMatiere').value) || '').toLowerCase().trim();
+  const mois = ($('#filterAchatMois') && $('#filterAchatMois').value) || '';
+  const fourn = ($('#filterAchatFournisseur') && $('#filterAchatFournisseur').value) || '';
+
+  const filtered = (State.achats || []).filter(a => {
+    if (search && !(a.nom_matiere || '').toLowerCase().includes(search)) return false;
+    if (mois && _achatMoisKey(a.date) !== mois) return false;
+    if (fourn && (a.fournisseur || '').trim() !== fourn) return false;
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    const isFiltered = search || mois || fourn;
+    tbody.innerHTML = isFiltered
+      ? '<tr><td colspan="11" class="empty">Aucun achat ne correspond aux filtres.</td></tr>'
+      : '<tr><td colspan="11" class="empty">Aucun achat enregistré.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(a => {
+    const statut = a.statut || 'complet';
+    const statutBadge = statut === 'epuise'
+      ? '<span class="chip danger" title="Lot totalement consommé">épuisé</span>'
+      : (statut === 'partiel'
+        ? '<span class="chip warn" title="Lot partiellement consommé">partiel</span>'
+        : '<span class="chip ok" title="Lot complet, jamais consommé">complet</span>');
+    const consommed = statut !== 'complet';
+    const delBtn = consommed
+      ? '<button class="ghost" disabled title="Suppression bloquée : le lot a déjà été consommé" style="opacity:.4;cursor:not-allowed">🗑</button>'
+      : `<button class="ghost" onclick="confirmDeleteAchat('${a.id}')" title="Supprimer">🗑</button>`;
+    const editLabel = consommed ? 'Éditer (notes)' : 'Éditer';
+    const u = a.unit || 'kg';
+    return `
+    <tr>
+      <td>${fmtDateShort(a.date)}</td>
+      <td>${esc(a.nom_matiere)}</td>
+      <td class="num">${fmtKg(a.quantite_kg)} ${esc(u)}</td>
+      <td class="num">${fmtKg(a.quantite_restante_kg != null ? a.quantite_restante_kg : a.quantite_kg)} ${esc(u)} ${statutBadge}</td>
+      <td class="num">${fmtEur(a.prix_total_eur)}</td>
+      <td class="num">${a.prix_eur_kg ? fmtEur(a.prix_eur_kg) + '/' + esc(u) : '<span class="muted">—</span>'}</td>
+      <td>${esc(a.fournisseur)}</td>
+      <td>${a.facture_url
+        ? '<a class="file-link" href="' + esc(a.facture_url) + '" target="_blank" rel="noopener" title="' + esc(a.facture_nom || 'Facture') + '">📎 ' + esc(a.facture_nom || 'Facture') + '</a>'
+        : '<span class="muted">—</span>'}</td>
+      <td class="muted" style="font-size:12px">${esc(fmtUser(a.utilisateur))}</td>
+      <td class="muted" style="font-size:12px">${esc(a.notes)}</td>
+      <td>
+        <div class="actions">
+          <button class="ghost" onclick="editAchat('${a.id}')">${editLabel}</button>
+          ${delBtn}
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function achatForm() {
+  const matOptions = State.matieres.map(m =>
+    `<option value="${esc(m.id)}">${esc(m.nom)}${m.categorie ? ' (' + esc(m.categorie) + ')' : ''}</option>`
+  ).join('');
+  const fournOptions = (State.fournisseurs || []).map(f => `<option value="${esc(f)}">`).join('');
+  const today = new Date().toISOString().slice(0, 10);
+  return `
+    <div class="form-row">
+      <label class="required">Matière
+        <select id="achatMatiere">
+          <option value="">— Sélectionner une matière —</option>
+          ${matOptions}
+        </select>
+      </label>
+      <label class="required">Quantité<span id="achatQteUnit"></span>
+        <input type="number" id="achatQte" step="0.01" min="0">
+      </label>
+      <label>Prix total (€)
+        <input type="number" id="achatPrix" step="0.01" min="0">
+      </label>
+    </div>
+    <div class="form-row">
+      <label>Date
+        <input type="date" id="achatDate" value="${today}">
+      </label>
+      <label>Fournisseur
+        <input type="text" id="achatFournisseur" list="achatFournList" placeholder="Nom du fournisseur…">
+        <datalist id="achatFournList">${fournOptions}</datalist>
+      </label>
+    </div>
+    <label class="block">Notes
+      <textarea id="achatNotes" rows="2"></textarea>
+    </label>
+    <div class="facture-block">
+      <label class="block">Facture (PDF ou image)
+        <input type="file" id="achatFacture" accept="application/pdf,image/*" onchange="handleAchatFactureChange(this)">
+      </label>
+      <div id="achatFactureStatus" class="muted" style="font-size:12px;margin-top:4px"></div>
+    </div>
+  `;
+}
+
+function newAchat() {
+  if (!State.matieres || State.matieres.length === 0) {
+    toast('Crée d\u2019abord une matière', 'err');
+    return;
+  }
+  State.pendingFacture = null;
+  openModal('Nouvel achat', achatForm(), [
+    { label: 'Annuler', onClick: () => { State.pendingFacture = null; closeModal(); } },
+    { label: 'Enregistrer', kind: 'primary', onClick: saveAchat }
+  ]);
+  // Listener d'unité dynamique sur le sélecteur matière de la modale.
+  const sel = $('#achatMatiere');
+  if (sel) sel.addEventListener('change', _updateAchatQteUnitLabel);
+}
+
+async function saveAchat() {
+  const data = {
+    matiere_id: $('#achatMatiere').value,
+    quantite_kg: parseFloat($('#achatQte').value),
+    prix_total_eur: parseFloat($('#achatPrix').value) || 0,
+    date: $('#achatDate').value,
+    fournisseur: $('#achatFournisseur').value.trim(),
+    notes: $('#achatNotes').value.trim(),
+    facture_url: (State.pendingFacture && State.pendingFacture.url) || '',
+    facture_nom: (State.pendingFacture && State.pendingFacture.filename) || '',
+    facture_type: (State.pendingFacture && State.pendingFacture.mimeType) || ''
+  };
+  if (!data.matiere_id) { toast('Sélectionnez une matière', 'err'); return; }
+  if (!data.quantite_kg || data.quantite_kg <= 0) { toast('Quantité invalide', 'err'); return; }
+  try {
+    await withLoading(call('addAchat', data));
+    State.pendingFacture = null;
+    closeModal();
+    toast('Achat enregistré', 'ok');
+    // Ajoute le fournisseur à la liste d'autocomplétion s'il est nouveau
+    _addUniqueValue(State.fournisseurs, data.fournisseur);
+    // Invalider les caches qui dépendent du stock
+    _invalidate(['achats', 'matieres', 'dashboard']);
+    await loadAchatsTab(true);
+  } catch (e) { toast((e && e.message) || 'Erreur', 'err'); }
+}
+
+/**
+ * Ouvre la modale d'édition pour un achat existant.
+ */
+function editAchat(id) {
+  const a = State.achats.find(x => x.id === id);
+  if (!a) return;
+
+  // Prépare la liste des matières (même select que le formulaire principal)
+  const matOptions = State.matieres.map(m =>
+    `<option value="${esc(m.id)}"${m.id === a.matiere_id ? ' selected' : ''}>${esc(m.nom)}${m.categorie ? ' (' + esc(m.categorie) + ')' : ''}</option>`
+  ).join('');
+  const fours = State.fournisseurs.slice();
+  const dateVal = a.date ? new Date(a.date).toISOString().slice(0, 10) : '';
+  const consommed = a.statut && a.statut !== 'complet';
+
+  const factureLine = a.facture_url
+    ? `<div class="muted" style="font-size:12px;margin-top:4px">Facture actuelle : <a class="file-link" href="${esc(a.facture_url)}" target="_blank" rel="noopener">📎 ${esc(a.facture_nom || 'Facture')}</a> <button type="button" class="ghost" style="font-size:11px;padding:2px 8px" onclick="clearEditFacture()">Retirer</button></div>`
+    : '<div class="muted" style="font-size:12px;margin-top:4px">Aucune facture attachée</div>';
+
+  const bandeau = consommed
+    ? `<div class="banner warn" style="margin-bottom:12px;padding:10px;background:#fff3cd;border:1px solid #ffc107;border-radius:6px;font-size:13px">
+         ⚠ Ce lot a déjà été consommé (${esc(a.statut)}). La quantité, le prix et la date sont verrouillés pour préserver l'intégrité des coûts gelés sur les productions passées.
+         Seuls le fournisseur, les notes et la facture peuvent être modifiés.
+       </div>`
+    : '';
+
+  // Inputs quantitatifs : lecture seule si consommé
+  const disabledAttr = consommed ? 'disabled' : '';
+  const unitSuffix = a.unit ? ' (' + esc(a.unit) + ')' : '';
+
+  openModal(consommed ? 'Modifier les notes de l\u2019achat' : 'Modifier l\u2019achat', `
+    ${bandeau}
+    <div class="form-row">
+      <label class="required">Matière
+        <select id="eAchatMatiere" ${disabledAttr}>
+          <option value="">— Sélectionner une matière —</option>
+          ${matOptions}
+        </select>
+      </label>
+      <label class="required">Quantité${unitSuffix}
+        <input type="number" id="eAchatQte" step="0.01" min="0" value="${a.quantite_kg != null ? a.quantite_kg : ''}" ${disabledAttr}>
+      </label>
+      <label>Prix total (€)
+        <input type="number" id="eAchatPrix" step="0.01" min="0" value="${a.prix_total_eur != null ? a.prix_total_eur : ''}" ${disabledAttr}>
+      </label>
+    </div>
+    <div class="form-row">
+      <label>Date
+        <input type="date" id="eAchatDate" value="${dateVal}" ${disabledAttr}>
+      </label>
+      <label>Fournisseur
+        <input type="text" id="eAchatFournisseur" value="${esc(a.fournisseur || '')}" list="eAchatFournList">
+        <datalist id="eAchatFournList">${fours.map(f => '<option value="' + esc(f) + '">').join('')}</datalist>
+      </label>
+    </div>
+    <label class="block">Notes
+      <textarea id="eAchatNotes" rows="2">${esc(a.notes || '')}</textarea>
+    </label>
+    <div class="facture-block">
+      <label class="block">Remplacer la facture (PDF ou image)
+        <input type="file" id="eAchatFacture" accept="application/pdf,image/*" onchange="handleEditFactureChange(this)">
+      </label>
+      <div id="eAchatFactureStatus" class="muted" style="font-size:12px;margin-top:4px"></div>
+      ${factureLine}
+    </div>
+  `, [
+    { label: 'Annuler', onClick: () => { State.pendingEditFacture = null; closeModal(); } },
+    { label: 'Enregistrer', kind: 'primary', onClick: () => saveAchatEdit(id, consommed) }
+  ]);
+
+  // Contexte d'édition : 'keep' | 'replace' | 'remove', et facture temporaire en attente
+  State.editFactureMode = 'keep';
+  State.pendingEditFacture = null;
+  State.editFactureOriginal = {
+    url: a.facture_url || '',
+    filename: a.facture_nom || '',
+    mimeType: a.facture_type || ''
+  };
+}
+
+/**
+ * Retire la facture attachée (sera effective à l'enregistrement).
+ */
+function clearEditFacture() {
+  State.editFactureMode = 'remove';
+  const status = $('#eAchatFactureStatus');
+  if (status) status.innerHTML = '<em>La facture sera supprimée à l\u2019enregistrement.</em>';
+  toast('Facture à retirer à l\u2019enregistrement', 'warn');
+}
+
+/**
+ * Téléverse une nouvelle facture à joindre à l'achat en édition.
+ */
+function handleEditFactureChange(inputEl) {
+  const file = inputEl.files && inputEl.files[0];
+  const status = $('#eAchatFactureStatus');
+  if (!file) { State.pendingEditFacture = null; return; }
+
+  const MAX_BYTES = 10 * 1024 * 1024;
+  if (file.size > MAX_BYTES) {
+    State.pendingEditFacture = null;
+    inputEl.value = '';
+    if (status) status.textContent = '';
+    toast('Fichier trop volumineux (max 10 Mo)', 'err');
+    return;
+  }
+  if (status) status.textContent = '⏳ Envoi de la facture…';
+
+  const reader = new FileReader();
+  reader.onload = async (ev) => {
+    const dataUrl = ev.target.result || '';
+    const commaIdx = dataUrl.indexOf(',');
+    if (commaIdx === -1) { if (status) status.textContent = ''; toast('Fichier illisible', 'err'); return; }
+    const base64 = dataUrl.slice(commaIdx + 1);
+    try {
+      const res = await call('uploadAchatFacture', {
+        data: base64,
+        mimeType: file.type || 'application/octet-stream',
+        name: file.name || 'facture'
+      });
+      if (!res || !res.url) throw new Error('URL manquante');
+      State.pendingEditFacture = {
+        url: res.url,
+        filename: res.filename || file.name,
+        mimeType: res.mimeType || file.type
+      };
+      State.editFactureMode = 'replace';
+      if (status) {
+        status.innerHTML = '✓ Nouvelle facture : <a class="file-link" href="' + esc(res.url) +
+          '" target="_blank" rel="noopener">' + esc(State.pendingEditFacture.filename) + '</a>';
+      }
+      toast('Facture téléversée', 'ok');
+    } catch (err) {
+      State.pendingEditFacture = null;
+      inputEl.value = '';
+      if (status) status.textContent = '';
+      toast((err && err.message) || 'Échec de l\u2019envoi de la facture', 'err');
+    }
+  };
+  reader.onerror = () => { if (status) status.textContent = ''; toast('Lecture du fichier impossible', 'err'); };
+  reader.readAsDataURL(file);
+}
+
+/**
+ * Enregistre les modifications d'un achat existant. Si `consommed` est vrai,
+ * seules les métadonnées (fournisseur, notes, facture) sont envoyées via
+ * updateAchatMeta pour préserver l'intégrité du coût gelé.
+ */
+async function saveAchatEdit(id, consommed) {
+  const factureData = {};
+  if (State.editFactureMode === 'replace' && State.pendingEditFacture) {
+    factureData.facture_url = State.pendingEditFacture.url;
+    factureData.facture_nom = State.pendingEditFacture.filename;
+    factureData.facture_type = State.pendingEditFacture.mimeType;
+  } else if (State.editFactureMode === 'remove') {
+    factureData.facture_url = '';
+    factureData.facture_nom = '';
+    factureData.facture_type = '';
+  }
+
+  if (consommed) {
+    // Chemin restreint : seuls fournisseur/notes/facture
+    const metaData = Object.assign({
+      id: id,
+      fournisseur: $('#eAchatFournisseur').value.trim(),
+      notes: $('#eAchatNotes').value.trim()
+    }, factureData);
+    try {
+      await withLoading(call('updateAchatMeta', metaData));
+      closeModal();
+      toast('Notes/fournisseur mis à jour', 'ok');
+      State.pendingEditFacture = null;
+      State.editFactureMode = 'keep';
+      if (_addUniqueValue(State.fournisseurs, metaData.fournisseur)) renderAchatFournDatalist();
+      _invalidate(['achats']);
+      await loadAchatsTab(true);
+    } catch (e) { toast((e && e.message) || 'Erreur', 'err'); }
+    return;
+  }
+
+  const data = Object.assign({
+    id: id,
+    matiere_id: $('#eAchatMatiere').value,
+    quantite_kg: parseFloat($('#eAchatQte').value),
+    prix_total_eur: parseFloat($('#eAchatPrix').value) || 0,
+    date: $('#eAchatDate').value,
+    fournisseur: $('#eAchatFournisseur').value.trim(),
+    notes: $('#eAchatNotes').value.trim()
+  }, factureData);
+  if (!data.matiere_id) { toast('Sélectionnez une matière', 'err'); return; }
+  if (!data.quantite_kg || data.quantite_kg <= 0) { toast('Quantité invalide', 'err'); return; }
+
+  try {
+    await withLoading(call('updateAchat', data));
+    closeModal();
+    toast('Achat modifié', 'ok');
+    State.pendingEditFacture = null;
+    State.editFactureMode = 'keep';
+    if (_addUniqueValue(State.fournisseurs, data.fournisseur)) renderAchatFournDatalist();
+    _invalidate(['achats', 'matieres', 'dashboard']);
+    await loadAchatsTab(true);
+  } catch (e) { toast((e && e.message) || 'Erreur', 'err'); }
+}
+
+/**
+ * Demande confirmation puis supprime définitivement un achat.
+ */
+function confirmDeleteAchat(id) {
+  const a = State.achats.find(x => x.id === id);
+  if (!a) return;
+  openModal('Supprimer cet achat ?', `
+    <p>L'achat du <strong>${esc(fmtDateShort(a.date))}</strong> (${esc(a.nom_matiere)} — ${fmtKg(a.quantite_kg)} kg) sera supprimé définitivement.</p>
+    <p class="muted">Le stock sera automatiquement recalculé.</p>
+  `, [
+    { label: 'Annuler', onClick: closeModal },
+    { label: 'Supprimer', kind: 'danger', onClick: async () => {
+      try {
+        await withLoading(call('deleteAchat', id));
+        closeModal(); toast('Achat supprimé', 'ok');
+        _invalidate(['achats', 'matieres', 'dashboard']);
+        await loadAchatsTab(true);
+      } catch (e) { toast((e && e.message) || 'Erreur', 'err'); }
+    }}
+  ]);
+}
+
+/**
+ * Upload d'une facture (PDF ou image) liée à l'achat en cours de saisie.
+ * Le fichier est envoyé au serveur qui le dépose dans Drive, puis on garde
+ * l'URL renvoyée dans State.pendingFacture jusqu'à l'enregistrement de l'achat.
+ */
+function handleAchatFactureChange(inputEl) {
+  const file = inputEl.files && inputEl.files[0];
+  const status = $('#achatFactureStatus');
+  if (!file) {
+    State.pendingFacture = null;
+    if (status) status.textContent = '';
+    return;
+  }
+  // Limite raisonnable (10 Mo) pour éviter l'envoi de gros fichiers.
+  const MAX_BYTES = 10 * 1024 * 1024;
+  if (file.size > MAX_BYTES) {
+    State.pendingFacture = null;
+    inputEl.value = '';
+    if (status) status.textContent = '';
+    toast('Fichier trop volumineux (max 10 Mo)', 'err');
+    return;
+  }
+  if (status) status.textContent = '⏳ Envoi de la facture…';
+
+  const reader = new FileReader();
+  reader.onload = async (ev) => {
+    const dataUrl = ev.target.result || '';
+    const commaIdx = dataUrl.indexOf(',');
+    if (commaIdx === -1) {
+      if (status) status.textContent = '';
+      toast('Fichier illisible', 'err');
+      return;
+    }
+    const base64 = dataUrl.slice(commaIdx + 1);
+    try {
+      const res = await call('uploadAchatFacture', {
+        data: base64,
+        mimeType: file.type || 'application/octet-stream',
+        name: file.name || 'facture'
+      });
+      if (!res || !res.url) throw new Error('URL manquante');
+      State.pendingFacture = {
+        url: res.url,
+        filename: res.filename || file.name,
+        mimeType: res.mimeType || file.type
+      };
+      if (status) {
+        status.innerHTML = '✓ <a class="file-link" href="' + esc(res.url) +
+          '" target="_blank" rel="noopener">' + esc(State.pendingFacture.filename) + '</a> prête';
+      }
+      toast('Facture téléversée', 'ok');
+    } catch (err) {
+      State.pendingFacture = null;
+      inputEl.value = '';
+      if (status) status.textContent = '';
+      toast((err && err.message) || 'Échec de l\u2019envoi de la facture', 'err');
+    }
+  };
+  reader.onerror = () => {
+    State.pendingFacture = null;
+    if (status) status.textContent = '';
+    toast('Lecture du fichier impossible', 'err');
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ==================================================================
+   HISTORIQUE
+   ================================================================== */
+async function loadHistoriqueTab(force) {
+  await loadJournalTable();
+  State.loaded.historique = true;
+}
+
+function _flashProductionRow(productionId) {
+  if (!productionId) return;
+  const row = document.querySelector(`#productionsTable tr[data-prod-id="${productionId}"]`);
+  if (!row) return;
+  row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  row.classList.add('flash-new');
+  // Retire la classe après l'animation pour que le navigateur ne garde pas
+  // l'état final figé (la règle CSS animation est one-shot, mais on nettoie
+  // pour éviter d'éventuels re-déclenchements involontaires).
+  setTimeout(() => row.classList.remove('flash-new'), 1600);
+}
+
+async function loadProductionsTable(opts) {
+  const useCache = opts && opts.useCache === true;
+  let list;
+  if (useCache && Array.isArray(State.productions) && State.loaded.produire) {
+    list = State.productions;
+  } else {
+    const rows = await withLoading(call('listProductions'));
+    list = Array.isArray(rows) ? rows : [];
+    State.productions = list;
+  }
+  const tbody = $('#productionsTable tbody');
+  tbody.innerHTML = list.length === 0
+    ? '<tr><td colspan="8" class="empty">Aucune production enregistrée.</td></tr>'
+    : list.map(p => {
+        const ymd = (p.date || '').slice(0, 10);
+        return `
+        <tr data-prod-id="${esc(p.id)}">
+          <td style="cursor:pointer" title="Cliquer pour modifier la date" onclick="startEditProductionDate('${p.id}', '${ymd}', this)">${fmtDateShort(p.date)}</td>
+          <td style="cursor:pointer" onclick="showProductionDetail('${p.id}')"><strong>${esc(p.nom_recette)}</strong></td>
+          <td class="num" style="cursor:pointer" onclick="showProductionDetail('${p.id}')">${fmtKg(p.poids_total_kg)}</td>
+          <td class="num" style="cursor:pointer" onclick="showProductionDetail('${p.id}')">${fmtEur(p.cout_approx_eur)}</td>
+          <td class="num" style="cursor:pointer" onclick="showProductionDetail('${p.id}')">${p.nb_lignes}</td>
+          <td class="muted" style="font-size:12px;cursor:pointer" onclick="showProductionDetail('${p.id}')">${esc(fmtUser(p.utilisateur))}</td>
+          <td class="muted" style="font-size:12px;cursor:pointer" onclick="showProductionDetail('${p.id}')">${esc(p.notes)}</td>
+          <td>
+            <div class="actions">
+              <button class="ghost" onclick="confirmDeleteProduction('${p.id}', '${esc(p.nom_recette).replace(/'/g, "\\'")}')" title="Supprimer la production">🗑</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
+}
+
+function startEditProductionDate(prodId, ymd, cellEl) {
+  if (cellEl.querySelector('input')) return;
+  const input = document.createElement('input');
+  input.type = 'date';
+  input.value = ymd || '';
+  input.style.width = '100%';
+  cellEl.innerHTML = '';
+  cellEl.appendChild(input);
+  input.focus();
+  let committed = false;
+  input.addEventListener('change', async () => {
+    committed = true;
+    if (!input.value) { await loadProductionsTable(); return; }
+    try {
+      await withLoading(call('updateProductionDate', prodId, input.value));
+      toast('Date mise à jour', 'ok');
+      _invalidate(['historique']);
+      await loadProductionsTable();
+    } catch (e) {
+      toast((e && e.message) || 'Erreur', 'err');
+      await loadProductionsTable();
+    }
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { committed = true; loadProductionsTable(); }
+  });
+  input.addEventListener('blur', () => {
+    setTimeout(() => { if (!committed) loadProductionsTable(); }, 100);
+  });
+}
+
+function confirmDeleteProduction(id, nom) {
+  openModal(
+    'Supprimer la production',
+    `<p>La production de <strong>${esc(nom || '')}</strong> va être supprimée définitivement.</p>
+     <p class="muted">Les matières consommées seront remises en stock automatiquement.</p>`,
+    [
+      { label: 'Annuler', onClick: closeModal },
+      { label: 'Supprimer', kind: 'danger', onClick: async () => {
+          try {
+            await withLoading(call('deleteProduction', id));
+            toast('Production supprimée', 'ok');
+            _invalidate(['matieres', 'dashboard', 'historique']);
+            closeModal();
+            await loadProductionsTable();
+          } catch (e) {
+            toast((e && e.message) || 'Erreur', 'err');
+          }
+        }
+      }
+    ]
+  );
+}
+
+async function showProductionDetail(id) {
+  try {
+    const p = await withLoading(call('getProductionDetail', id));
+    const totalLine = p.cout_total_eur != null
+      ? `<p><strong>Coût total (figé) : ${fmtEur(p.cout_total_eur)}</strong></p>`
+      : '';
+    openModal('Production — ' + p.nom_recette, `
+      <p class="muted">
+        ${fmtDateShort(p.date)} · ${fmtKg(p.poids_total_kg)} kg · par ${esc(fmtUser(p.utilisateur))}
+        ${p.notes ? '<br>' + esc(p.notes) : ''}
+      </p>
+      ${totalLine}
+      <table>
+        <thead><tr><th>Matière</th><th class="num">Consommé (g)</th><th class="num">Consommé (kg)</th><th class="num">Coût figé</th></tr></thead>
+        <tbody>
+          ${p.lignes.map(l => {
+            const lots = Array.isArray(l.lots) ? l.lots : [];
+            const lotsRow = lots.length === 0
+              ? ''
+              : `<tr>
+                  <td colspan="4" style="background:#f6f8fa;padding:6px 12px">
+                    <details>
+                      <summary style="cursor:pointer;font-size:12px;color:var(--muted)">
+                        Lots consommés — ${lots.length}
+                      </summary>
+                      <table style="margin-top:6px;font-size:12px;width:100%">
+                        <thead><tr style="color:var(--muted)">
+                          <th style="text-align:left">Date lot</th>
+                          <th style="text-align:left">Fournisseur</th>
+                          <th class="num">Quantité</th>
+                          <th class="num">Coût unitaire</th>
+                          <th class="num">Coût</th>
+                        </tr></thead>
+                        <tbody>
+                          ${lots.map(lot => `
+                            <tr>
+                              <td>${fmtDateShort(lot.date)}</td>
+                              <td>${esc(lot.fournisseur || '—')}</td>
+                              <td class="num">${fmtKg(lot.quantite)} kg</td>
+                              <td class="num">${fmtEur(lot.cout_unitaire)}</td>
+                              <td class="num">${fmtEur(lot.cout)}</td>
+                            </tr>
+                          `).join('')}
+                        </tbody>
+                      </table>
+                    </details>
+                  </td>
+                </tr>`;
+            return `
+            <tr>
+              <td>${esc(l.nom_matiere)}</td>
+              <td class="num">${fmtG(l.quantite_consommee_g)}</td>
+              <td class="num">${fmtKg(l.quantite_consommee_kg)}</td>
+              <td class="num">${fmtEur(l.cout_eur)}</td>
+            </tr>
+            ${lotsRow}`;
+          }).join('')}
+        </tbody>
+      </table>
+    `, [{ label: 'Fermer', onClick: closeModal }]);
+  } catch (e) { toast((e && e.message) || 'Erreur', 'err'); }
+}
+
+const JOURNAL_PAGE_SIZE = 100;
+
+async function loadJournalTable(opts) {
+  opts = opts || {};
+  const append = !!opts.append;
+  const offset = append ? (State.journalRows || []).length : 0;
+  const page = await withLoading(call('listJournalPage', offset, JOURNAL_PAGE_SIZE));
+  const items = (page && Array.isArray(page.items)) ? page.items : [];
+  State.journalRows = append ? (State.journalRows || []).concat(items) : items;
+  State.journalHasMore = !!(page && page.hasMore);
+  State.journalTotal = (page && page.total) || State.journalRows.length;
+  _renderJournalTable();
+}
+
+function _renderJournalTable() {
+  const tbody = $('#journalTable tbody');
+  const list = State.journalRows || [];
+  tbody.innerHTML = list.length === 0
+    ? '<tr><td colspan="5" class="empty">Journal vide.</td></tr>'
+    : list.map(j => `
+        <tr>
+          <td>${fmtDate(j.date)}</td>
+          <td><span class="chip">${esc(j.action)}</span></td>
+          <td class="muted" style="font-size:11px;font-family:monospace">${esc(j.cible)}</td>
+          <td>${esc(j.details)}</td>
+          <td class="muted" style="font-size:12px">${esc(fmtUser(j.utilisateur))}</td>
+        </tr>`).join('');
+  _renderJournalPagination();
+}
+
+function _renderJournalPagination() {
+  const container = $('#sub-journal');
+  if (!container) return;
+  let footer = $('#journalFooter');
+  if (!footer) {
+    footer = document.createElement('div');
+    footer.id = 'journalFooter';
+    footer.style.cssText = 'display:flex;align-items:center;gap:12px;margin-top:10px';
+    container.appendChild(footer);
+  }
+  const shown = (State.journalRows || []).length;
+  const total = State.journalTotal || shown;
+  footer.innerHTML = State.journalHasMore
+    ? `<button id="btnJournalMore" class="ghost">Charger plus</button>
+       <span class="muted" style="font-size:12px">${shown} / ${total} entrées</span>`
+    : (shown > 0
+        ? `<span class="muted" style="font-size:12px">${shown} entrée(s) — tout est affiché</span>`
+        : '');
+  const btn = $('#btnJournalMore');
+  if (btn) {
+    btn.addEventListener('click', () =>
+      withSubmitLock(btn, () => loadJournalTable({ append: true }))
+    );
+  }
+}
+
+/* ==================================================================
+   INITIALISATION
+   ================================================================== */
+async function init() {
+  initTabs();
+
+  // Écouteurs
+  $('#modalClose').addEventListener('click', closeModal);
+  $('#modalBackdrop').addEventListener('click', e => {
+    if (e.target === $('#modalBackdrop')) closeModal();
+  });
+  // Échap ferme la modale ouverte (cohérent avec la croix et le clic backdrop).
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !$('#modalBackdrop').classList.contains('hidden')) {
+      closeModal();
+    }
+  });
+
+  $('#btnNewMatiere').addEventListener('click', newMatiere);
+  // Debounce la recherche pour éviter un re-render complet à chaque frappe.
+  $('#searchMatiere').addEventListener('input', debounce(renderMatieresTable, 200));
+  $('#filterCategorie').addEventListener('change', renderMatieresTable);
+  const selFour = $('#filterFournisseur');
+  if (selFour) selFour.addEventListener('change', renderMatieresTable);
+  $('#filterAlertes').addEventListener('change', renderMatieresTable);
+  const selStatut = $('#filterStatutStock');
+  if (selStatut) selStatut.addEventListener('change', renderMatieresTable);
+  $$('#matieresTable thead .th-sort').forEach(th => {
+    th.addEventListener('click', () => _setMatiereSort(th.dataset.sort));
+  });
+
+  $('#btnNewRecette').addEventListener('click', newRecette);
+  $('#searchRecette').addEventListener('input', debounce(renderRecettes, 200));
+  $('#filterTypeRecette').addEventListener('change', renderRecettes);
+
+  $('#btnSimulate').addEventListener('click', simulerProduction);
+  _initRecetteCombobox();
+  $('#btnNewAchat').addEventListener('click', newAchat);
+  $('#searchAchatMatiere').addEventListener('input', debounce(_renderAchatsTable, 200));
+  $('#filterAchatMois').addEventListener('change', _renderAchatsTable);
+  $('#filterAchatFournisseur').addEventListener('change', _renderAchatsTable);
+
+  initLogin();
+  if (getSession()) await startApp();
+  else showLogin();
+}
+
+/* ==================================================================
+   LOGIN
+   ================================================================== */
+const loginState = { step: 'email', email: '' };
+
+function initLogin() {
+  $('#loginForm').addEventListener('submit', e => {
+    e.preventDefault();
+    submitLogin();
+  });
+  $('#loginBack').addEventListener('click', () => setLoginStep('email'));
+  $('#btnLogout').addEventListener('click', logoutUser);
+}
+
+function showLogin(message) {
+  if (!loginState.email) {
+    try {
+      loginState.email = localStorage.getItem(LAST_EMAIL_STORAGE_KEY) || '';
+    } catch (e) { /* storage unavailable */ }
+  }
+  $('#btnLogout').classList.add('hidden');
+  $('#login').classList.remove('hidden');
+  setLoginStep('email', message);
+}
+
+function setLoginStep(step, message) {
+  loginState.step = step;
+  const isCode = step === 'code';
+  $('#loginEmailField').classList.toggle('hidden', isCode);
+  $('#loginCodeField').classList.toggle('hidden', !isCode);
+  $('#loginBack').classList.toggle('hidden', !isCode);
+  $('#loginSubmit').textContent = isCode ? 'Se connecter' : 'Recevoir un code';
+  $('#loginHint').textContent = isCode
+    ? 'Code envoyé à ' + loginState.email + '. Pensez à regarder dans les spams.'
+    : 'Entrez votre email : on vous envoie un code de connexion.';
+  $('#loginError').textContent = message || '';
+  if (isCode) {
+    $('#loginCode').value = '';
+    $('#loginCode').focus();
+  } else {
+    $('#loginEmail').value = loginState.email;
+    $('#loginEmail').focus();
+  }
+}
+
+async function submitLogin() {
+  const btn = $('#loginSubmit');
+  $('#loginError').textContent = '';
+  let nextStep = null;
+  await withSubmitLock(btn, async () => {
+    try {
+      if (loginState.step === 'email') {
+        const email = $('#loginEmail').value.trim().toLowerCase();
+        if (!email || email.indexOf('@') === -1) throw new Error('Entrez une adresse email valide.');
+        await runServer('requestLoginCode', email);
+        loginState.email = email;
+        nextStep = 'code';
+      } else {
+        const code = $('#loginCode').value.replace(/\D/g, '');
+        if (code.length !== 6) throw new Error('Le code fait 6 chiffres.');
+        saveSession(await runServer('verifyLoginCode', loginState.email, code));
+        nextStep = 'done';
+      }
+    } catch (e) {
+      $('#loginError').textContent = (e && e.message) || 'Erreur';
+    }
+  });
+  // After withSubmitLock: it restores the button label on exit.
+  if (nextStep === 'code') setLoginStep('code');
+  if (nextStep === 'done') {
+    $('#login').classList.add('hidden');
+    await startApp();
+  }
+}
+
+async function logoutUser() {
+  const session = getSession();
+  clearSession();
+  showLogin();
+  if (session) runServer('logout', session.token).catch(() => { /* session already gone */ });
+}
+
+/* ==================================================================
+   APP START (after login)
+   ================================================================== */
+async function startApp() {
+  $('#btnLogout').classList.remove('hidden');
+
+  // Bootstrap : un seul appel serveur pour tout préparer (matières, recettes, dashboard…)
+  try {
+    const b = await withLoading(call('bootstrap'));
+    if (b) {
+      State.context = b.context || null;
+      State.matieres = Array.isArray(b.matieres) ? b.matieres : [];
+      State.recettes = Array.isArray(b.recettes) ? b.recettes : [];
+      State.categoriesMatieres = Array.isArray(b.categoriesMatieres) ? b.categoriesMatieres : [];
+      State.typesRecettes = Array.isArray(b.typesRecettes) ? b.typesRecettes : [];
+      State.fournisseurs = Array.isArray(b.fournisseurs) ? b.fournisseurs : [];
+      State.achats = Array.isArray(b.achats) ? b.achats : [];
+      State.productions = Array.isArray(b.productions) ? b.productions : [];
+      State.dashboard = b.dashboard || null;
+      State.loaded.matieres = true;
+      State.loaded.recettes = true;
+      State.loaded.achats = Array.isArray(b.achats);
+      State.loaded.produire = Array.isArray(b.productions) && Array.isArray(b.matieres) && Array.isArray(b.recettes);
+      State.loaded.dashboard = !!b.dashboard;
+      renderAchatFournDatalist();
+      if (State.context) {
+        if (State.context.nom_atelier) $('#appTitle').textContent = State.context.nom_atelier;
+        if (State.context.user_email) $('#userEmail').textContent = fmtUser(State.context.user_email);
+      }
+    }
+  } catch (e) {
+    // The login screen is already back: no toast, no tab to load.
+    if (e && e.isSessionError) return;
+    toast('Erreur de chargement initial : ' + ((e && e.message) || e), 'err');
+  }
+
+  // Activer l'onglet demandé via l'URL (ou dashboard par défaut)
+  const initialTab = (location.hash || '').replace('#', '') || 'dashboard';
+  await activateTab(initialTab, { skipHash: true });
+}
+
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
