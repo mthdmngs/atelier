@@ -439,16 +439,6 @@ input:focus, select:focus, textarea:focus {
 .ing-total.ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
 
 /* ============ Subtabs ============ */
-.subtabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
-.subtab {
-  background: transparent; border: none; padding: 10px 16px; cursor: pointer;
-  color: var(--muted); border-bottom: 2px solid transparent; font-size: 14px; font-weight: 500;
-  transition: color .12s, border-color .12s;
-}
-.subtab:hover { color: var(--ink); }
-.subtab.active { color: var(--ink); border-bottom-color: var(--accent); }
-.subtab-content { display: none; }
-.subtab-content.active { display: block; }
 
 /* ============ Modal ============ */
 .modal-backdrop {
@@ -573,7 +563,6 @@ button.danger:focus-visible,
 button.ghost:focus-visible,
 .btn:focus-visible,
 .tab:focus-visible,
-.subtab:focus-visible,
 .icon-btn:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px var(--accent-soft);
@@ -1163,15 +1152,6 @@ function initTabs() {
   $$('#mainTabs .tab').forEach(btn => {
     btn.addEventListener('click', () => activateTab(btn.dataset.tab));
   });
-  $$('.subtab').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const st = btn.dataset.subtab;
-      const parent = btn.closest('.tab-content');
-      $$('.subtab', parent).forEach(b => b.classList.toggle('active', b === btn));
-      $$('.subtab-content', parent).forEach(c => c.classList.toggle('active', c.id === 'sub-' + st));
-      onSubtabChange(st);
-    });
-  });
   window.addEventListener('hashchange', () => {
     if (consumeLoginLink()) return;
     const tab = (location.hash || '').replace('#', '') || 'dashboard';
@@ -1190,9 +1170,6 @@ async function onTabChange(tab, opts) {
   else if (tab === 'historique') await loadHistoriqueTab(force);
 }
 
-async function onSubtabChange(st) {
-  if (st === 'journal') await loadJournalTable();
-}
 
 /* ==================================================================
    DASHBOARD
