@@ -598,6 +598,7 @@ button.ghost:focus-visible,
   <nav class="tabs" id="mainTabs">
     <button data-tab="dashboard" class="tab active">Tableau de bord</button>
     <button data-tab="matieres" class="tab">Matières</button>
+    <button data-tab="outils" class="tab">Outils</button>
     <button data-tab="recettes" class="tab">Recettes</button>
     <button data-tab="produire" class="tab">Produire</button>
     <button data-tab="achats" class="tab">Achats</button>
@@ -835,6 +836,8 @@ const State = {
   pendingFacture: null, // { url, filename, mimeType } ou null
   // Tri actif de la table Matières : { key: string, dir: 'asc'|'desc' }
   matieresSort: { key: 'nom', dir: 'asc' },
+  // 'matiere' or 'outil': the Matières section serves both tabs.
+  matiereKind: 'matiere',
   loaded: {
     dashboard: false,
     matieres: false,
@@ -1132,13 +1135,46 @@ function openModal(title, bodyHTML, buttons) {
 function closeModal() { $('#modalBackdrop').classList.add('hidden'); }
 
 /* ---------- Navigation onglets (avec persistance via hash URL) ---------- */
-const VALID_TABS = ['dashboard', 'matieres', 'recettes', 'produire', 'achats', 'historique'];
+const VALID_TABS = ['dashboard', 'matieres', 'outils', 'recettes', 'produire', 'achats', 'historique'];
+// The Outils tab shows the Matières section, filtered on type.
+const TAB_SECTION = { outils: 'matieres' };
+
+const MATIERE_KINDS = {
+  matiere: {
+    one: 'matière', the: 'La matière', disabled: 'désactivée', created: 'Matière créée', edited: 'Matière modifiée',
+    newTitle: 'Nouvelle matière', newButton: '+ Nouvelle matière',
+    search: 'Rechercher une matière…', catHint: 'terre, engobe, oxyde…',
+    units: ['kg', 'ml'], qtyLabel: 'kg'
+  },
+  outil: {
+    one: 'outil', the: 'L\u2019outil', disabled: 'd\u00e9sactiv\u00e9', created: 'Outil créé', edited: 'Outil modifié',
+    newTitle: 'Nouvel outil', newButton: '+ Nouvel outil',
+    search: 'Rechercher un outil…', catHint: 'pinceau, tamis, moule…',
+    units: ['u'], qtyLabel: 'pièces'
+  }
+};
+
+function _kind() { return MATIERE_KINDS[State.matiereKind]; }
+
+function _isOutil(m) { return !!m && m.type === 'outil'; }
+
+// Items of the kind shown in the Matières section.
+function _kindItems() {
+  return (State.matieres || []).filter(m => (m.type || 'matiere') === State.matiereKind);
+}
+
+function _applyMatiereKindLabels() {
+  const k = _kind();
+  $('#searchMatiere').placeholder = k.search;
+  $('#btnNewMatiere').textContent = k.newButton;
+}
 
 function activateTab(tab, opts) {
   opts = opts || {};
   if (!VALID_TABS.includes(tab)) tab = 'dashboard';
   $$('#mainTabs .tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-  $$('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'tab-' + tab));
+  const section = TAB_SECTION[tab] || tab;
+  $$('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'tab-' + section));
   if (!opts.skipHash) {
     try { history.replaceState(null, '', '#' + tab); } catch (e) {}
   }
@@ -1163,7 +1199,18 @@ async function onTabChange(tab, opts) {
   opts = opts || {};
   const force = !!opts.force;
   if (tab === 'dashboard') await loadDashboard(force);
-  else if (tab === 'matieres') await loadMatieres(force);
+  else if (tab === 'matieres' || tab === 'outils') {
+    const kind = tab === 'outils' ? 'outil' : 'matiere';
+    if (kind !== State.matiereKind) {
+      // Filters of one tab mean nothing in the other one.
+      State.matiereKind = kind;
+      $('#searchMatiere').value = '';
+      $('#filterCategorie').value = '';
+      $('#filterFournisseur').value = '';
+    }
+    _applyMatiereKindLabels();
+    await loadMatieres(force);
+  }
   else if (tab === 'recettes') await loadRecettes(force);
   else if (tab === 'produire') await loadProduireTab(force);
   else if (tab === 'achats') await loadAchatsTab(force);
@@ -1228,23 +1275,23 @@ function renderDashboard(d) {
     <div class="kpi">
       <div class="label">Valorisation stock</div>
       <div class="value">${fmtEur(d.valorisation_totale_eur)}</div>
-      <div class="sub">coût réel des lots restants</div>
+      <div class="sub">matières ${fmtEur(d.valorisation_matieres_eur || 0)} · outils ${fmtEur(d.valorisation_outils_eur || 0)}</div>
     </div>
     <div class="kpi">
       <div class="label">Coût total des achats</div>
       <div class="value">${fmtEur(d.cout_total_achats_eur || 0)}</div>
-      <div class="sub">depuis toujours</div>
+      <div class="sub">matières ${fmtEur(d.cout_achats_matieres_eur || 0)} · outils ${fmtEur(d.cout_achats_outils_eur || 0)}</div>
     </div>
   `;
 
   $('#alertesList').innerHTML = d.alertes.length === 0
-    ? '<div class="empty">Aucune matière sous le seuil minimum 🌿</div>'
-    : '<table><thead><tr><th>Matière</th><th class="num">Stock</th><th class="num">Seuil</th></tr></thead><tbody>' +
+    ? '<div class="empty">Rien sous le seuil minimum 🌿</div>'
+    : '<table><thead><tr><th>Matière / outil</th><th class="num">Stock</th><th class="num">Seuil</th></tr></thead><tbody>' +
       d.alertes.map(m => `
         <tr class="alerte">
-          <td>${esc(m.nom)} <span class="chip">${esc(m.categorie)}</span></td>
-          <td class="num">${fmtKg(m.stock_courant_kg)} kg</td>
-          <td class="num">${fmtKg(m.seuil_min_kg)} kg</td>
+          <td>${esc(m.nom)} <span class="chip">${esc(_isOutil(m) ? 'outil' : m.categorie)}</span></td>
+          <td class="num">${fmtKg(m.stock_courant_kg)} ${esc(m.unit || 'kg')}</td>
+          <td class="num">${fmtKg(m.seuil_min_kg)} ${esc(m.unit || 'kg')}</td>
         </tr>
       `).join('') + '</tbody></table>';
 
@@ -1310,7 +1357,7 @@ function _renderMatieresFilters() {
   const select = $('#filterCategorie');
   const current = select.value;
   select.innerHTML = '<option value="">Toutes catégories</option>' +
-    State.categoriesMatieres.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    _kindCategories().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
   select.value = current;
 
   const selFour = $('#filterFournisseur');
@@ -1318,7 +1365,7 @@ function _renderMatieresFilters() {
     const currentF = selFour.value;
     // Construit la liste des fournisseurs réellement associés à des matières
     const fourSet = new Set();
-    (State.matieres || []).forEach(m => {
+    _kindItems().forEach(m => {
       const f = (m.fournisseur || '').trim();
       if (f) fourSet.add(f);
     });
@@ -1328,6 +1375,11 @@ function _renderMatieresFilters() {
       fours.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join('');
     selFour.value = currentF;
   }
+}
+
+function _kindCategories() {
+  const set = new Set(_kindItems().map(m => m.categorie).filter(Boolean));
+  return Array.from(set).sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' }));
 }
 
 /* Comparateur utilisé pour le tri des matières. Gère les nombres (stock, prix,
@@ -1384,7 +1436,7 @@ function renderMatieresTable() {
   const fourFilter = ($('#filterFournisseur') && $('#filterFournisseur').value) || '';
   const onlyAlert = $('#filterAlertes').checked;
   const statut = ($('#filterStatutStock') && $('#filterStatutStock').value) || '';
-  const list = Array.isArray(State.matieres) ? State.matieres : [];
+  const list = _kindItems();
 
   const rows = list.filter(m => {
     if (search && !(m.nom || '').toLowerCase().includes(search)
@@ -1411,7 +1463,8 @@ function renderMatieresTable() {
 
   const tbody = $('#matieresTable tbody');
   if (rows.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="7" class="empty">Aucune matière. Cliquez sur "+ Nouvelle matière" pour commencer.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7" class="empty">Aucun élément. Cliquez sur "' +
+      esc(_kind().newButton) + '" pour commencer.</td></tr>';
     return;
   }
 
@@ -1437,26 +1490,28 @@ function renderMatieresTable() {
 function matiereForm(data, achats) {
   data = data || {};
   achats = Array.isArray(achats) ? achats : [];
-  const cats = State.categoriesMatieres.slice();
+  const k = _kind();
+  const q = k.qtyLabel;
+  const cats = _kindCategories();
   const fours = State.fournisseurs.slice();
   const isEdit = !!data.id;
 
   let stockSeuilPrixRow;
   if (isEdit) {
     stockSeuilPrixRow = `<div class="form-row">
-      <label>Seuil minimum (kg)
+      <label>Seuil minimum (${q})
         <input type="number" id="mSeuil" step="0.001" min="0" value="${data.seuil_min_kg != null ? data.seuil_min_kg : 0}">
       </label>
     </div>`;
   } else {
     stockSeuilPrixRow = `<div class="form-row">
-      <label>Stock initial (kg)
+      <label>Stock initial (${q})
         <input type="number" id="mStock" step="0.001" min="0" value="${data.stock_initial_kg != null ? data.stock_initial_kg : 0}">
       </label>
-      <label>Seuil minimum (kg)
+      <label>Seuil minimum (${q})
         <input type="number" id="mSeuil" step="0.001" min="0" value="${data.seuil_min_kg != null ? data.seuil_min_kg : 0}">
       </label>
-      <label>Prix d'achat (€/kg)
+      <label>Prix d'achat (€/${k.units[0]})
         <input type="number" id="mPrix" step="0.01" min="0" value="${data.prix_eur_kg != null ? data.prix_eur_kg : ''}">
       </label>
     </div>`;
@@ -1479,13 +1534,12 @@ function matiereForm(data, achats) {
     <div class="form-row">
       <label class="required">Nom<input type="text" id="mNom" value="${esc(data.nom || '')}" required></label>
       <label>Catégorie
-        <input type="text" id="mCategorie" value="${esc(data.categorie || '')}" list="catList" placeholder="terre, engobe, oxyde…">
+        <input type="text" id="mCategorie" value="${esc(data.categorie || '')}" list="catList" placeholder="${esc(k.catHint)}">
         <datalist id="catList">${cats.map(c => '<option value="' + esc(c) + '">').join('')}</datalist>
       </label>
       <label>Unité
         <select id="mUnit">
-          <option value="kg">kg</option>
-          <option value="ml">ml</option>
+          ${k.units.map(u => `<option value="${u}">${u}</option>`).join('')}
         </select>
       </label>
     </div>
@@ -1502,7 +1556,7 @@ function matiereForm(data, achats) {
 }
 
 function renderMatiereAchatsBlock(achats, unit) {
-  const u = unit === 'ml' ? 'ml' : 'kg';
+  const u = unit || 'kg';
   if (!achats || achats.length === 0) {
     return '<div class="muted" style="margin-top:16px"><strong>Achats :</strong> aucun achat enregistré pour cette matière.</div>';
   }
@@ -1564,7 +1618,7 @@ function renderMatiereAchatsBlock(achats, unit) {
 }
 
 function newMatiere() {
-  openModal('Nouvelle matière', matiereForm(), [
+  openModal(_kind().newTitle, matiereForm(), [
     { label: 'Annuler', onClick: closeModal },
     { label: 'Créer', kind: 'primary', onClick: () => saveMatiere(null) }
   ]);
@@ -1602,7 +1656,8 @@ async function saveMatiere(id) {
     id: id,
     nom: $('#mNom').value.trim(),
     categorie: $('#mCategorie').value.trim(),
-    unit: (unitEl && unitEl.value) || 'kg',
+    type: State.matiereKind,
+    unit: (unitEl && unitEl.value) || _kind().units[0],
     stock_initial_kg: stockEl ? readNumber(stockEl, 0) : (existing ? Number(existing.stock_initial_kg) || 0 : 0),
     seuil_min_kg: readNumber($('#mSeuil'), 0),
     prix_eur_kg: prixEl ? readNumber(prixEl, 0) : (existing ? Number(existing.prix_eur_kg) || 0 : 0),
@@ -1620,7 +1675,7 @@ async function saveMatiere(id) {
   try {
     await withLoading(call('upsertMatiere', data));
     closeModal();
-    toast(id ? 'Matière modifiée' : 'Matière créée', 'ok');
+    toast(id ? _kind().edited : _kind().created, 'ok');
     // Enrichit immédiatement les listes d'autocomplétion avec les valeurs
     // saisies (évite un aller-retour serveur pour le prochain dropdown).
     const addedCat = _addUniqueValue(State.categoriesMatieres, data.categorie);
@@ -1643,8 +1698,9 @@ async function saveMatiere(id) {
 function confirmDeleteMatiere(id) {
   const m = State.matieres.find(x => x.id === id);
   if (!m) return;
-  openModal('Supprimer cette matière ?',
-    `<p>La matière <strong>${esc(m.nom)}</strong> sera désactivée. L'historique est conservé.</p>`,
+  const label = _isOutil(m) ? MATIERE_KINDS.outil : MATIERE_KINDS.matiere;
+  openModal('Supprimer : ' + m.nom + ' ?',
+    `<p>${label.the} <strong>${esc(m.nom)}</strong> sera ${label.disabled}. L'historique est conservé.</p>`,
     [
       { label: 'Annuler', onClick: closeModal },
       { label: 'Supprimer', kind: 'danger', onClick: async () => {
@@ -1663,7 +1719,7 @@ function openAdjustStock(id) {
   if (!m) return;
   const prixRef = Number(m.prix_eur_kg) || 0;
   openModal('Ajuster le stock : ' + m.nom, `
-    <p class="muted">Stock courant : <strong>${fmtKg(m.stock_courant_kg)} kg</strong></p>
+    <p class="muted">Stock courant : <strong>${fmtKg(m.stock_courant_kg)} ${esc(m.unit || 'kg')}</strong></p>
     <div class="form-row">
       <label class="required">Type d'ajustement
         <select id="ajType" onchange="_onAjTypeChange()">
@@ -1672,7 +1728,7 @@ function openAdjustStock(id) {
           <option value="=">Forcer à une valeur (=)</option>
         </select>
       </label>
-      <label class="required">Quantité (kg)
+      <label class="required">Quantité (${esc(m.unit || 'kg')})
         <input type="number" id="ajQte" step="0.001" min="0" value="0">
       </label>
     </div>
@@ -1859,7 +1915,7 @@ async function prefillProduire(id) {
 function recetteForm(data, matieres) {
   data = data || { ingredients: [] };
   const types = State.typesRecettes.slice();
-  const matOptions = matieres.map(m =>
+  const matOptions = matieres.filter(m => !_isOutil(m)).map(m =>
     `<option value="${esc(m.id)}">${esc(m.nom)}${m.categorie ? ' (' + esc(m.categorie) + ')' : ''}</option>`
   ).join('');
 
@@ -2021,7 +2077,7 @@ function ingredientRowHTML(matOptions, ing) {
 }
 
 function addIngredientRow() {
-  const matOptions = State.matieres.map(m =>
+  const matOptions = State.matieres.filter(m => !_isOutil(m)).map(m =>
     `<option value="${esc(m.id)}">${esc(m.nom)}${m.categorie ? ' (' + esc(m.categorie) + ')' : ''}</option>`
   ).join('');
   const div = document.createElement('div');
@@ -2549,7 +2605,7 @@ function _renderAchatsTable() {
 
 function achatForm() {
   const matOptions = State.matieres.map(m =>
-    `<option value="${esc(m.id)}">${esc(m.nom)}${m.categorie ? ' (' + esc(m.categorie) + ')' : ''}</option>`
+    `<option value="${esc(m.id)}">${esc(m.nom)}${_isOutil(m) ? ' · outil' : ''}${m.categorie ? ' (' + esc(m.categorie) + ')' : ''}</option>`
   ).join('');
   const fournOptions = (State.fournisseurs || []).map(f => `<option value="${esc(f)}">`).join('');
   const today = localYmd(new Date());
@@ -2652,7 +2708,7 @@ function editAchat(id) {
 
   // Prépare la liste des matières (même select que le formulaire principal)
   const matOptions = State.matieres.map(m =>
-    `<option value="${esc(m.id)}"${m.id === a.matiere_id ? ' selected' : ''}>${esc(m.nom)}${m.categorie ? ' (' + esc(m.categorie) + ')' : ''}</option>`
+    `<option value="${esc(m.id)}"${m.id === a.matiere_id ? ' selected' : ''}>${esc(m.nom)}${_isOutil(m) ? ' · outil' : ''}${m.categorie ? ' (' + esc(m.categorie) + ')' : ''}</option>`
   ).join('');
   const fours = State.fournisseurs.slice();
   const dateVal = a.date ? localYmd(a.date) : '';
