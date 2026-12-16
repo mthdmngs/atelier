@@ -2522,7 +2522,6 @@ function _renderAchatsTable() {
     const delBtn = consommed
       ? '<button class="ghost" disabled title="Suppression bloquée : le lot a déjà été consommé" style="opacity:.4;cursor:not-allowed">🗑</button>'
       : `<button class="ghost" onclick="confirmDeleteAchat('${a.id}')" title="Supprimer">🗑</button>`;
-    const editLabel = consommed ? 'Éditer (notes)' : 'Éditer';
     const u = a.unit || 'kg';
     return `
     <tr>
@@ -2540,7 +2539,7 @@ function _renderAchatsTable() {
       <td class="muted" style="font-size:12px">${esc(a.notes)}</td>
       <td>
         <div class="actions">
-          <button class="ghost" onclick="editAchat('${a.id}')">${editLabel}</button>
+          <button class="ghost" onclick="editAchat('${a.id}')">Éditer</button>
           ${delBtn}
         </div>
       </td>
@@ -2658,41 +2657,44 @@ function editAchat(id) {
   const fours = State.fournisseurs.slice();
   const dateVal = a.date ? localYmd(a.date) : '';
   const consommed = a.statut && a.statut !== 'complet';
+  const remaining = a.quantite_restante_kg != null ? a.quantite_restante_kg : a.quantite_kg;
+  const consumedQty = consommed ? Math.max(0, (a.quantite_kg || 0) - (remaining || 0)) : 0;
 
   const factureLine = a.facture_url
     ? `<div class="muted" style="font-size:12px;margin-top:4px">Facture actuelle : <a class="file-link" href="${esc(safeUrl(a.facture_url))}" target="_blank" rel="noopener">📎 ${esc(a.facture_nom || 'Facture')}</a> <button type="button" class="ghost" style="font-size:11px;padding:2px 8px" onclick="clearEditFacture()">Retirer</button></div>`
     : '<div class="muted" style="font-size:12px;margin-top:4px">Aucune facture attachée</div>';
 
+  const unitLabel = esc(a.unit || 'kg');
   const bandeau = consommed
     ? `<div class="banner warn" style="margin-bottom:12px;padding:10px;background:#fff3cd;border:1px solid #ffc107;border-radius:6px;font-size:13px">
-         ⚠ Ce lot a déjà été consommé (${esc(a.statut)}). La quantité, le prix et la date sont verrouillés pour préserver l'intégrité des coûts gelés sur les productions passées.
-         Seuls le fournisseur, les notes et la facture peuvent être modifiés.
+         ⚠ Ce lot a déjà été consommé (${fmtKg(consumedQty)} ${unitLabel}). La matière est verrouillée et la quantité ne peut pas descendre en dessous.
+         Un changement de prix ou de quantité recalcule le coût des productions qui ont utilisé ce lot.
        </div>`
     : '';
 
-  // Inputs quantitatifs : lecture seule si consommé
-  const disabledAttr = consommed ? 'disabled' : '';
+  const matiereLock = consommed ? 'disabled' : '';
+  const qteMin = consommed ? consumedQty : 0;
   const unitSuffix = a.unit ? ' (' + esc(a.unit) + ')' : '';
 
-  openModal(consommed ? 'Modifier les notes de l\u2019achat' : 'Modifier l\u2019achat', `
+  openModal('Modifier l\u2019achat', `
     ${bandeau}
     <div class="form-row">
       <label class="required">Matière
-        <select id="eAchatMatiere" ${disabledAttr}>
+        <select id="eAchatMatiere" ${matiereLock}>
           <option value="">— Sélectionner une matière —</option>
           ${matOptions}
         </select>
       </label>
       <label class="required">Quantité${unitSuffix}
-        <input type="number" id="eAchatQte" step="0.01" min="0" value="${a.quantite_kg != null ? a.quantite_kg : ''}" ${disabledAttr}>
+        <input type="number" id="eAchatQte" step="0.01" min="${qteMin}" value="${a.quantite_kg != null ? a.quantite_kg : ''}">
       </label>
       <label>Prix total (€)
-        <input type="number" id="eAchatPrix" step="0.01" min="0" value="${a.prix_total_eur != null ? a.prix_total_eur : ''}" ${disabledAttr}>
+        <input type="number" id="eAchatPrix" step="0.01" min="0" value="${a.prix_total_eur != null ? a.prix_total_eur : ''}">
       </label>
     </div>
     <div class="form-row">
       <label>Date
-        <input type="date" id="eAchatDate" value="${dateVal}" ${disabledAttr}>
+        <input type="date" id="eAchatDate" value="${dateVal}">
       </label>
       <label>Fournisseur
         <input type="text" id="eAchatFournisseur" value="${esc(a.fournisseur || '')}" list="eAchatFournList">
@@ -2711,7 +2713,7 @@ function editAchat(id) {
     </div>
   `, [
     { label: 'Annuler', onClick: () => { State.pendingEditFacture = null; closeModal(); } },
-    { label: 'Enregistrer', kind: 'primary', onClick: () => saveAchatEdit(id, consommed) }
+    { label: 'Enregistrer', kind: 'primary', onClick: () => saveAchatEdit(id, consumedQty) }
   ]);
 
   // Contexte d'édition : 'keep' | 'replace' | 'remove', et facture temporaire en attente
@@ -2793,11 +2795,10 @@ function handleEditFactureChange(inputEl) {
 }
 
 /**
- * Enregistre les modifications d'un achat existant. Si `consommed` est vrai,
- * seules les métadonnées (fournisseur, notes, facture) sont envoyées via
- * updateAchatMeta pour préserver l'intégrité du coût gelé.
+ * Enregistre les modifications d'un achat existant. Sur un lot consommé, le
+ * serveur répercute le nouveau coût unitaire sur les productions du lot.
  */
-async function saveAchatEdit(id, consommed) {
+async function saveAchatEdit(id, consumedQty) {
   if (factureUploadPending()) return;
   const factureData = {};
   if (State.editFactureMode === 'replace' && State.pendingEditFacture) {
@@ -2808,26 +2809,6 @@ async function saveAchatEdit(id, consommed) {
     factureData.facture_url = '';
     factureData.facture_nom = '';
     factureData.facture_type = '';
-  }
-
-  if (consommed) {
-    // Chemin restreint : seuls fournisseur/notes/facture
-    const metaData = Object.assign({
-      id: id,
-      fournisseur: $('#eAchatFournisseur').value.trim(),
-      notes: $('#eAchatNotes').value.trim()
-    }, factureData);
-    try {
-      await withLoading(call('updateAchatMeta', metaData));
-      closeModal();
-      toast('Notes/fournisseur mis à jour', 'ok');
-      State.pendingEditFacture = null;
-      State.editFactureMode = 'keep';
-      if (_addUniqueValue(State.fournisseurs, metaData.fournisseur)) renderAchatFournDatalist();
-      _invalidate(['achats']);
-      await loadAchatsTab(true);
-    } catch (e) { toast((e && e.message) || 'Erreur', 'err'); }
-    return;
   }
 
   const data = Object.assign({
@@ -2841,16 +2822,21 @@ async function saveAchatEdit(id, consommed) {
   }, factureData);
   if (!data.matiere_id) { toast('Sélectionnez une matière', 'err'); return; }
   if (!data.quantite_kg || data.quantite_kg <= 0) { toast('Quantité invalide', 'err'); return; }
+  if (consumedQty && data.quantite_kg < consumedQty - 1e-6) {
+    toast('Quantité inférieure à ce qui a déjà été consommé (' + fmtKg(consumedQty) + ')', 'err');
+    return;
+  }
   if (!(data.prix_total_eur >= 0)) { toast('Prix invalide', 'err'); return; }
 
   try {
-    await withLoading(call('updateAchat', data));
+    const res = await withLoading(call('updateAchat', data));
     closeModal();
-    toast('Achat modifié', 'ok');
+    const n = res && res.lignes_recalculees;
+    toast(n ? 'Achat modifié, coût recalculé sur ' + n + ' ligne(s)' : 'Achat modifié', 'ok');
     State.pendingEditFacture = null;
     State.editFactureMode = 'keep';
     if (_addUniqueValue(State.fournisseurs, data.fournisseur)) renderAchatFournDatalist();
-    _invalidate(['achats', 'matieres', 'dashboard']);
+    _invalidate(['achats', 'matieres', 'dashboard', 'historique']);
     await loadAchatsTab(true);
   } catch (e) { toast((e && e.message) || 'Erreur', 'err'); }
 }
